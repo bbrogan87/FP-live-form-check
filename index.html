@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FP live form check</title>
+<style>
+:root{color-scheme:dark;--bg:#0f141c;--ink:#eef2f7;--mut:#9aa7b8;--acc:#ff5a3c;--ok:#3fcf7f;--warn:#ffb340;--bad:#ff4d5e;--line:#2a3446}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font:16px/1.4 system-ui,-apple-system,sans-serif;overflow:hidden}
+#wrap{position:fixed;inset:0}
+video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#top{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;background:rgba(15,20,28,.85);border-radius:999px;padding:4px}
+.seg button{min-height:44px;padding:0 16px;border-radius:999px;border:0;background:none;color:var(--mut);font:600 15px system-ui}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+#chips{position:absolute;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.chip{background:rgba(15,20,28,.85);border-radius:16px;padding:10px 12px;border:2px solid var(--line)}
+.chip b{display:block;font-size:14px;color:var(--mut)}.chip span{font:800 26px/1.1 system-ui}
+.chip.g{border-color:var(--ok)}.chip.g span{color:var(--ok)}.chip.w{border-color:var(--warn)}.chip.w span{color:var(--warn)}.chip.r{border-color:var(--bad)}.chip.r span{color:var(--bad)}
+#start{position:absolute;inset:0;display:grid;place-items:center;background:var(--bg);padding:24px;text-align:center}
+#start div{max-width:420px}
+h1{font-size:30px;margin:0 0 10px}p{color:var(--mut)}
+.btn{min-height:56px;padding:0 28px;border-radius:999px;border:0;background:var(--acc);color:#fff;font:700 18px system-ui;margin-top:10px}
+#msg{position:absolute;top:40%;left:0;right:0;text-align:center;font:800 24px system-ui;text-shadow:0 2px 8px #000;pointer-events:none}
+#stopb{margin-left:auto;min-height:44px;padding:0 16px;border-radius:999px;border:0;background:rgba(15,20,28,.85);color:var(--ink);font:600 15px system-ui}
+</style></head><body>
+<div id="wrap"><video id="vid" playsinline muted autoplay></video><canvas id="ov"></canvas>
+ <div id="top"><div class="seg" id="mode"><button data-m="press" aria-pressed="true">Cable press</button><button data-m="run" aria-pressed="false">Running</button></div>
+  <div class="seg" id="camsel"><button data-c="user" aria-pressed="true">Front cam</button><button data-c="environment" aria-pressed="false">Back cam</button></div><button id="stopb">Stop</button></div>
+ <div id="msg"></div><div id="chips"></div>
+ <div id="start"><div><h1>Live form check</h1><p>Prop the phone at hip height, 2 to 3 metres away, with your whole body and feet in the shot. The coach calls out your right hip, head and left shoulder as you move. Everything runs on this device; no video leaves it.</p>
+  <p id="st">Loading the body tracker…</p><button class="btn" id="go" disabled>Start camera</button></div></div>
+</div>
+<script src="vision_bundle.js"></script><script src="pose_model.js"></script><script src="voice.js"></script><script src="analysis.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),vid=$("vid"),ov=$("ov"),cx=ov.getContext("2d");
+let lm=null,MODE=localStorage.getItem("fpl_mode")||"press",CAM="user",stream=null,running=false,actx=null,vbuf=null,F=[],lastT=-1,lastAn=0,lastCue={},cueBusy=0,repsSeen=0,goodN=0,visBad=0,t0=0;
+const CDN="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm/";
+async function init(){
+ const bin=atob(window.POSE_B64),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
+ const tryLoad=async(base,d)=>Vision.PoseLandmarker.createFromOptions({wasmLoaderPath:base+"vision_wasm_internal.js",wasmBinaryPath:base+"vision_wasm_internal.wasm"},{baseOptions:{modelAssetBuffer:buf,delegate:d},runningMode:"VIDEO",numPoses:1});
+ for(const [b,d] of [["./","GPU"],["./","CPU"],[CDN,"GPU"],[CDN,"CPU"]]){try{lm=await tryLoad(b,d);break}catch(e){console.warn(b,d,e)}}
+ if(!lm){$("st").textContent="The body tracker couldn't start here. Open this page in Safari (iPhone) or Chrome (Mac).";return}
+ $("st").textContent="Ready.";$("go").disabled=false}
+init();
+async function audio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();await actx.resume();if(!vbuf){const b=atob(window.VOICE_B64),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);vbuf=await new Promise((r,j)=>actx.decodeAudioData(a.buffer,r,j))}}catch(e){}}
+function cue(k,cool){const now=performance.now()/1000;if(now<cueBusy||(lastCue[k]&&now-lastCue[k]<(cool||8)))return;const v=VIDX[k];if(!v||!vbuf)return;
+ const s=actx.createBufferSource(),g=actx.createGain();g.gain.value=3;s.buffer=vbuf;s.connect(g);g.connect(actx.destination);s.start(0,v[0],v[1]);lastCue[k]=now;cueBusy=now+v[1]+.6}
+async function startCam(){try{if(stream)stream.getTracks().forEach(t=>t.stop());
+ stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:CAM,width:{ideal:720},height:{ideal:1280}},audio:false});vid.srcObject=stream;await vid.play();
+ vid.style.transform=ov.style.transform=CAM==="user"?"scaleX(-1)":"none";return true}catch(e){$("st").textContent="Camera blocked: "+(e.name||e)+". Allow camera access for this page and try again.";$("start").hidden=false;return false}}
+$("go").onclick=async()=>{await audio();if(!(await startCam()))return;$("start").hidden=true;running=true;F=[];repsSeen=0;t0=performance.now();try{navigator.wakeLock&&navigator.wakeLock.request("screen")}catch(e){}requestAnimationFrame(loop)};
+$("stopb").onclick=()=>{running=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$("start").hidden=false;$("st").textContent="Stopped. Press Start camera to go again."};
+const setSeg=(id,attr,val)=>document.querySelectorAll("#"+id+" button").forEach(b=>b.setAttribute("aria-pressed",b.dataset[attr]===val));
+$("mode").onclick=e=>{const b=e.target.closest("button");if(!b)return;MODE=b.dataset.m;localStorage.setItem("fpl_mode",MODE);setSeg("mode","m",MODE);F=[];repsSeen=0;chips({})};
+$("camsel").onclick=async e=>{const b=e.target.closest("button");if(!b)return;CAM=b.dataset.c;setSeg("camsel","c",CAM);if(running)await startCam()};
+setSeg("mode","m",MODE);
+const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[7,8]];
+function chips(o){const lab={g:"Good",w:"Watch",r:"Fix",n:"–"};$("chips").innerHTML=Object.entries(o).map(([k,[name,g,val]])=>`<div class="chip ${g}"><b>${name}</b><span>${val!=null?val:lab[g]}</span></div>`).join("")}
+function loop(){if(!running)return;requestAnimationFrame(loop);
+ if(vid.readyState<2||vid.currentTime===lastT)return;lastT=vid.currentTime;
+ const now=performance.now(),res=lm.detectForVideo(vid,now),p=res.landmarks&&res.landmarks[0];
+ const W=vid.videoWidth,H=vid.videoHeight;
+ const f={t:(now-t0)/1000,p:p?p.map(q=>({x:q.x*W,y:q.y*H,v:q.visibility??1})):null};F.push(f);
+ const fps=F.length>20?(F.length-1)/(F[F.length-1].t-F[0].t):15,keep=(MODE==="run"?6:14)*fps;if(F.length>keep)F.splice(0,F.length-keep);
+ draw(f);
+ const vis=p&&[11,12,23,24,27,28].every(i=>(p[i].visibility??1)>.4);visBad=vis?0:visBad+1;
+ $("msg").textContent=visBad>20?"Step back: head to feet in the shot":"";if(visBad===45)cue("c_see",12);
+ if(now-lastAn<1000||F.length<fps*3)return;lastAn=now;
+ // resample to a steady rate so the analysis timing holds
+ const target=MODE==="run"?15:8,step=1/target,G2=[];const ta=F[0].t,tb=F[F.length-1].t;let j=0;for(let t=ta;t<=tb;t+=step){while(j<F.length-1&&F[j+1].t<=t)j++;G2.push(F[j])}
+ if(MODE==="press")livePress(G2);else liveRun(G2);
+}
+function livePress(G2){const R=analyse(G2);if(R.err){chips({v:["View","r","Step back"]});return}
+ const last=R.reps[R.reps.length-1],n=R.reps.length;
+ chips({reps:["Reps (last 14 s)","n",String(n)],hip:["Right hip",last?last.gh:"n"],neck:["Neck",last?(R.side?last.gf:last.gt):"n"],sh:["Left shoulder",last?last.gs:"n"],st:["Stance",R.contraOk?"g":"r",R.contraOk?"Opposite":"Same side"]});
+ if(!R.contraOk&&n)cue("c_contra",15);
+ // speak once per new rep, worst fault first
+ const key=last?Math.round(last.t*10):null;if(key==null||key===repsSeen)return;repsSeen=key;
+ if(last.gh==="r")cue("c_hip",5);else if((R.side?last.gf:last.gt)==="r")cue("c_head",5);else if(last.gs==="r")cue("c_shrug",5);
+ else if(last.gh==="g"&&last.gs!=="r"){goodN++;cue(goodN%2?"c_good":"c_good2",10)}}
+function liveRun(G2){const R=runAnalyse(G2);if(R.err==="frame"){chips({v:["View","r","Step back"]});return}if(R.err){chips({s:["Steps","n","…"]});return}
+ const g=runGrades(R);
+ if(R.side){chips({cad:["Cadence","n",R.cad?String(R.cad):"…"],over:["Landing",g.over],arms:["Arm timing",g.arms],head:["Head",g.head==="r"||g.fwd==="r"?"r":g.head==="w"||g.fwd==="w"?"w":"g"]});
+  if(g.over==="r")cue("c_r_over",10);else if(g.arms==="r")cue("c_r_arms",10);else if(g.fwd==="r")cue("c_r_fwd",10);else if(g.head==="r")cue("c_r_head",10);else if(g.over==="g"&&g.arms==="g")cue("c_r_good",30)}
+ else{chips({cad:["Cadence","n",R.cad?String(R.cad):"…"],hip:["Right hip catch",g.hip],sway:["Pelvis sway",g.sway],sh:["Left shoulder",g.shr],head:["Head",g.head]});
+  if(g.hip==="r")cue("c_r_hip",10);else if(g.sway==="r")cue("c_r_sway",10);else if(g.shr==="r")cue("c_r_shrug",10);else if(g.head==="r")cue("c_r_head",10);else if(g.hip==="g"&&g.sway==="g")cue("c_r_good",30)}}
+function draw(f){const r=ov.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);if(ov.width!==Math.round(r.width*dpr)){ov.width=r.width*dpr;ov.height=r.height*dpr}cx.clearRect(0,0,ov.width,ov.height);
+ if(!f.p||!vid.videoWidth)return;const s=Math.max(ov.width/vid.videoWidth,ov.height/vid.videoHeight),ox=(ov.width-vid.videoWidth*s)/2,oy=(ov.height-vid.videoHeight*s)/2,P=q=>[ox+q.x*s,oy+q.y*s];
+ cx.lineCap="round";cx.lineWidth=6*dpr;cx.strokeStyle="rgba(238,242,247,.9)";
+ for(const [a,b] of BONES){const A=P(f.p[a]),B=P(f.p[b]);cx.beginPath();cx.moveTo(...A);cx.lineTo(...B);cx.stroke()}
+ const h=P(f.p[24]),an=P(f.p[28]);cx.setLineDash([8*dpr,8*dpr]);cx.lineWidth=3*dpr;cx.strokeStyle="#3fcf7f";cx.beginPath();cx.moveTo(an[0],an[1]);cx.lineTo(an[0],h[1]-30*dpr);cx.stroke();cx.setLineDash([])}
+window.__live={get F(){return F},get lm(){return lm}};
+}
+</script>
+</body></html>
