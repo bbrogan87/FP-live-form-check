@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Session with Giovanni</title>
+<link rel="apple-touch-icon" href="../icon-180.png">
+<style>
+:root{color-scheme:dark;--bg:#0f141c;--card:#171e29;--ink:#eef2f7;--mut:#9aa7b8;--acc:#ff5a3c;--line:#2a3446;--ok:#3fcf7f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif;padding:calc(14px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+main{max-width:760px;margin:0 auto}
+h1{font-size:32px;line-height:1.1;margin:4px 0}h2{font-size:19px;margin:0 0 8px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+a.home{color:var(--ink);text-decoration:none;background:#2a3446;border-radius:999px;padding:10px 16px;font-weight:600}
+.sub{color:var(--mut);margin:4px 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+#stage{position:relative;background:#000;border-radius:16px;overflow:hidden;aspect-ratio:3/4;max-height:70vh;margin:0 auto}
+#stage video,#stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#rec{position:absolute;top:10px;left:10px;background:rgba(15,20,28,.85);border-radius:999px;padding:6px 12px;font-weight:700;display:none}
+#rec.on{display:block}#rec i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff3b30;margin-right:6px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+button{min-height:52px;padding:0 20px;border-radius:999px;border:0;font:700 16px system-ui;background:#2a3446;color:var(--ink)}
+button.go{background:var(--acc);color:#fff}button:disabled{opacity:.4}
+.seg{display:inline-flex;background:#1b2331;border-radius:999px;padding:4px}.seg button{min-height:40px;background:none;color:var(--mut);font-weight:600;padding:0 14px}.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+ol,ul{padding-left:22px;margin:6px 0}li{margin:5px 0}
+.note{color:var(--mut);font-size:14px}
+#clips li{display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none;border-top:1px solid var(--line);padding:8px 0}
+#clips{padding:0}
+textarea{width:100%;min-height:120px;background:#0f141c;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;font:16px system-ui}
+.q b{color:#ff8a6e}
+</style></head><body><main>
+<div class="top"><h1>Session with Giovanni</h1><a class="home" href="../">Home</a></div>
+<p class="sub">Giovanni stays on FaceTime as usual. This phone films you and records the room, so his cues and your movement are kept together.</p>
+
+<div class="card"><h2>Before the call</h2>
+<p style="margin:0 0 8px">Open your brief: this week's focus, what to show him and the questions to ask. It's kept private in Claude, not on this public page.</p>
+<div class="btns"><a class="home" id="brief" href="https://claude.ai/artifact/9kQy4N6Hwgwwxq3Hn5rH3j" style="text-decoration:none">Open my brief</a></div></div>
+
+<div class="card"><h2>Record the session</h2>
+<ol class="note" style="margin-top:0"><li>FaceTime runs on the iPad with the speaker up. Prop this iPhone 2 to 3 metres away, facing you, with your whole body in shot.</li><li>Tap Start recording. It records your video and the room sound, which includes Giovanni through the iPad speaker.</li><li>The recording saves a new clip every 15 minutes, so long sessions stay safe. Afterwards, tap Save on each clip, choose Save Video, then upload them in the Claude app.</li></ol>
+<div id="stage"><video id="vid" playsinline muted autoplay></video><canvas id="ov"></canvas><div id="rec"><i></i><span id="clock">0:00</span></div></div>
+<div class="btns"><button class="go" id="start">● Start recording</button><button id="stop" disabled>■ Stop</button>
+<div class="seg" id="camsel"><button data-c="user" aria-pressed="true">Front cam</button><button data-c="environment" aria-pressed="false">Back cam</button></div>
+<div class="seg" id="skel"><button data-s="1" aria-pressed="true">Skeleton on</button><button data-s="0" aria-pressed="false">Off</button></div></div>
+<p class="note" id="st">The skeleton is only drawn on screen. The saved clip is your plain camera video.</p>
+<ul id="clips"></ul></div>
+
+<div class="card"><h2>Notes during the call</h2>
+<textarea id="notes" placeholder="New moves, cues, things he corrected, homework…"></textarea>
+<div class="btns"><button id="copy">Copy notes</button></div>
+<p class="note">Notes stay on this phone. Copy them into the Claude app with the clips, and his cues and new moves go into next week's workouts.</p></div>
+</main>
+<script src="../live/vision_bundle.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),vid=$("vid"),ov=$("ov"),cx=ov.getContext("2d");
+let CAM="user",SK=true,stream=null,rec=null,parts=[],t0=0,segT=0,tick=null,lm=null,clips=[],wl=null,lastT=-1;
+const SEG=15*60;
+$("notes").value=localStorage.getItem("gio_notes")||"";$("notes").oninput=e=>localStorage.setItem("gio_notes",e.target.value);
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("notes").value);$("copy").textContent="Copied"}catch(e){$("notes").select()}};
+const seg=(id,a,v)=>document.querySelectorAll("#"+id+" button").forEach(b=>b.setAttribute("aria-pressed",b.dataset[a]===v));
+$("camsel").onclick=async e=>{const b=e.target.closest("button");if(!b||rec)return;CAM=b.dataset.c;seg("camsel","c",CAM);await cam()};
+$("skel").onclick=e=>{const b=e.target.closest("button");if(!b)return;SK=b.dataset.s==="1";seg("skel","s",b.dataset.s);if(SK)tracker();cx.clearRect(0,0,ov.width,ov.height)};
+async function cam(){try{if(stream)stream.getTracks().forEach(t=>t.stop());
+ stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:CAM,width:{ideal:960},height:{ideal:1280}},audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});
+ vid.srcObject=stream;await vid.play();vid.style.transform=ov.style.transform=CAM==="user"?"scaleX(-1)":"none";return true}
+ catch(e){$("st").textContent="Camera or microphone blocked ("+(e.name||e)+"). Allow both for this page in Safari settings and try again.";return false}}
+async function tracker(){if(lm||!window.Vision)return;try{const b=atob((await (await fetch("../live/pose_model.js")).text()).match(/"([^"]+)"/)[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+ lm=await Vision.PoseLandmarker.createFromOptions({wasmLoaderPath:"../live/vision_wasm_internal.js",wasmBinaryPath:"../live/vision_wasm_internal.wasm"},{baseOptions:{modelAssetBuffer:u,delegate:"GPU"},runningMode:"VIDEO",numPoses:1})}catch(e){lm=null}}
+const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[7,8]];
+function draw(){requestAnimationFrame(draw);if(!SK||!lm||vid.readyState<2||vid.currentTime===lastT)return;lastT=vid.currentTime;
+ const r=lm.detectForVideo(vid,performance.now()),p=r.landmarks&&r.landmarks[0];const R=ov.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);ov.width=R.width*d;ov.height=R.height*d;if(!p)return;
+ const W=vid.videoWidth,H=vid.videoHeight,s=Math.max(ov.width/W,ov.height/H),ox=(ov.width-W*s)/2,oy=(ov.height-H*s)/2,P=q=>[ox+q.x*W*s,oy+q.y*H*s];
+ cx.lineCap="round";cx.lineWidth=5*d;cx.strokeStyle="rgba(238,242,247,.85)";for(const [a,b] of BONES){const A=P(p[a]),B=P(p[b]);cx.beginPath();cx.moveTo(...A);cx.lineTo(...B);cx.stroke()}
+ const hl=P(p[23]),hr=P(p[24]);cx.strokeStyle="#3fcf7f";cx.lineWidth=4*d;cx.beginPath();cx.moveTo(...hl);cx.lineTo(...hr);cx.stroke()}
+const mime=()=>["video/mp4;codecs=avc1,mp4a","video/mp4","video/webm;codecs=vp8,opus","video/webm"].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||"";
+function newRec(){parts=[];const m=mime();rec=new MediaRecorder(stream,m?{mimeType:m,videoBitsPerSecond:1500000,audioBitsPerSecond:96000}:{});segT=Date.now();
+ rec.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
+ rec.onstop=()=>{const type=rec.mimeType||m||"video/mp4",ext=/webm/.test(type)?"webm":"mp4",b=new Blob(parts,{type}),d=new Date(segT);
+  const name=`giovanni-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}-${String(d.getHours()).padStart(2,"0")}${String(d.getMinutes()).padStart(2,"0")}.${ext}`;
+  clips.push({b,name});listClips();if(rec._cont){newRec()}else rec=null};
+ rec.start(1000)}
+function listClips(){$("clips").innerHTML=clips.map((c,i)=>`<li><span>${c.name} · ${(c.b.size/1048576).toFixed(0)} MB</span><button data-i="${i}">Save</button></li>`).join("")}
+$("clips").onclick=async e=>{const b=e.target.closest("button");if(!b)return;const c=clips[+b.dataset.i],f=new File([c.b],c.name,{type:c.b.type});
+ try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:c.name});return}}catch(err){if(err&&err.name==="AbortError")return}
+ const a=document.createElement("a");a.href=URL.createObjectURL(c.b);a.download=c.name;document.body.appendChild(a);a.click();a.remove()};
+$("start").onclick=async()=>{if(!stream&&!(await cam()))return;if(!window.MediaRecorder){$("st").textContent="This browser can't record. Use Safari on iOS 15 or later.";return}
+ newRec();t0=Date.now();$("rec").classList.add("on");$("start").disabled=true;$("stop").disabled=false;try{wl=await navigator.wakeLock.request("screen")}catch(e){}
+ tick=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);$("clock").textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0");if(rec&&Date.now()-segT>SEG*1000){rec._cont=true;rec.stop()}},1000);
+ if(SK)tracker()};
+$("stop").onclick=()=>{clearInterval(tick);if(rec){rec._cont=false;rec.stop()}$("rec").classList.remove("on");$("start").disabled=false;$("stop").disabled=true;try{wl&&wl.release()}catch(e){}
+ $("st").textContent="Stopped. Tap Save on each clip below, choose Save Video, then upload them in the Claude app."};
+window.addEventListener("beforeunload",e=>{if(rec||clips.length){e.preventDefault();e.returnValue=""}});
+cam().then(ok=>{if(ok&&SK)tracker()});draw();
+}
+</script>
+</body></html>
