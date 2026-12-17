@@ -75,13 +75,13 @@ body.focus #view{height:calc(100vh - 330px);height:calc(100dvh - 330px);min-heig
 #wakev{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:0;top:0}
 body:not(.mbuilt) .mb{display:none!important}#mname{color:#7ee2a2;font-size:13px}
 #mnext2{position:absolute;top:74px;right:10px;z-index:5;width:52px;height:52px;border-radius:50%;border:1px solid #1db954;background:rgba(15,20,28,.8);color:#7ee2a2;font-size:22px;align-items:center;justify-content:center}body.mbuilt #mnext2{display:flex}
-#camb{font-size:20px}#camb[aria-pressed=true]{border-color:#3fcf7f;background:#163524}#cambox{position:absolute;left:10px;bottom:64px;width:96px;height:128px;border-radius:12px;overflow:hidden;z-index:6;border:2px solid #33405a;background:#000}#camvid{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}#camtag{position:absolute;left:0;right:0;bottom:0;font:700 11px system-ui;text-align:center;padding:2px;background:rgba(15,20,28,.8);color:#cfd6e2}#camtag.g{color:#3fcf7f}#camtag.w{color:#ffc24a}#camtag.r{color:#fff;background:#d8452f}</style><link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icon-180.png"></head><body>
+#camb{font-size:20px}#cambox{position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;overflow:hidden}#camvid{width:2px;height:2px}#camtag{position:absolute;left:50%;top:84px;transform:translateX(-50%);z-index:7;font:700 16px system-ui;padding:10px 16px;border-radius:999px;background:#d8452f;color:#fff;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}#camtag.show{opacity:1}#camtag.w{background:#b7791f}#camb[data-s=g]{border-color:#3fcf7f;background:#163524}#camb[data-s=r]{border-color:#d8452f;background:#4a1d17}#camb[data-s=w]{border-color:#ffc24a}</style><link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icon-180.png"></head><body>
 <header><h1>Workout</h1><div style="display:flex;gap:10px;align-items:center"><span id="tot">0:00 / 45:00</span><a id="homeb" href="../" aria-label="Back to The Trainer" style="display:inline-flex;align-items:center;justify-content:center;height:40px;min-width:40px;margin-right:6px;border-radius:999px;border:1px solid #33405a;color:#eef2f7;text-decoration:none;font-weight:700">⌂</a><button id="opt" hidden>Options</button></div></header>
 <div class="prog"><div id="bar"></div></div>
 <main>
 <section>
  <div id="stage">
-  <div id="view"><canvas id="cv" aria-label="3D instructor demonstrating the current move"></canvas><div id="cambox" hidden><video id="camvid" playsinline muted autoplay></video><span id="camtag"></span></div><button class="mb" id="mnext2" aria-label="Next music track">⏭</button>
+  <div id="view"><canvas id="cv" aria-label="3D instructor demonstrating the current move"></canvas><div id="cambox" hidden><video id="camvid" playsinline muted autoplay></video></div><span id="camtag"></span><button class="mb" id="mnext2" aria-label="Next music track">⏭</button>
    <div class="ov tl"><div id="bk"><span id="bkind"></span><span id="phase"></span><div id="bname"></div></div><div id="clock">0:00</div></div>
    <div id="feel" hidden><div class="fh"><b id="feelq">How does it feel?</b><button id="feelx" aria-label="Close">✕</button></div><div class="fa" id="feela"></div><div class="fa" id="feell" hidden><button data-l="tight">Tight</button><button data-l="pinch">Pinch</button><button data-l="pain" class="pain">Pain</button></div><button id="feelok" class="ok">All good</button></div><div class="ov bl"><p id="say" aria-live="polite"></p>
     <div class="vrow"><div class="heat"><b>Effort</b> rest → max<i></i><b>Release</b><em></em></div><div class="seg" id="views"><button data-v="q" aria-pressed="true">3/4</button><button data-v="f">Front</button><button data-v="s">Side</button><button data-v="b">Back</button></div></div></div>
@@ -1297,7 +1297,8 @@ renderMusic();
 const CAMTXT={hip:"Right hip is sliding out. Catch it back over the right foot.",head:"Head's tipping. Level it, and let it arrive last.",see:"Step back so I can see you from head to feet."};
 let cStream=null,cLm=null,cBusy=false,cLastT=-1,cF=[],cCue={},cBad=0,cNext=0,cSaw=0;
 const camb=$("camb"),cbox=$("cambox"),cvid=$("camvid"),ctag=$("camtag");
-function camMsg(t,cls){ctag.textContent=t;ctag.className=cls||""}
+// no camera picture on screen: the workout stays full size. A short note shows only when there is something to fix.
+let tagT=0;function camMsg(t,cls){camb.dataset.s=cls||"";if(cls==="r"||(cls==="w"&&/Step/.test(t))){ctag.textContent=t;ctag.className="show "+cls;clearTimeout(tagT);tagT=setTimeout(()=>ctag.className="",3500)}}
 async function camModel(){
  if(cLm)return cLm;
  if(!window.Vision)await new Promise((res,rej)=>{const s=document.createElement("script");s.src="../live/vision_bundle.js";s.onload=res;s.onerror=rej;document.head.appendChild(s)});
@@ -1306,16 +1307,16 @@ async function camModel(){
  for(const delegate of ["GPU","CPU"]){try{cLm=await Vision.PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetBuffer:u,delegate},runningMode:"VIDEO",numPoses:1});return cLm}catch(e){}}
  throw new Error("model")}
 async function camStart(){
- camb.disabled=true;camMsg("Starting…");cbox.hidden=false;
+ camb.disabled=true;cbox.hidden=false;
  try{
   cStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:480},height:{ideal:640}},audio:false});
   cvid.srcObject=cStream;await cvid.play();
   try{actx&&actx.resume()}catch(e){}
   await camModel();
-  camMsg("Watching");camb.textContent="📷";camb.setAttribute("aria-pressed","true");store.set("cam",1);cF=[];cBad=0;
+  camMsg("Watching","g");camb.textContent="📷";camb.setAttribute("aria-pressed","true");store.set("cam",1);cF=[];cBad=0;
  }catch(e){camStop();camMsg("");$("load").textContent=e&&e.name==="NotAllowedError"?"Camera blocked. Allow the camera for this site in Settings, Safari, Camera.":"Couldn't start the camera."}
  camb.disabled=false}
-function camStop(){if(cStream)cStream.getTracks().forEach(t=>t.stop());cStream=null;try{cvid.srcObject=null}catch(e){}cbox.hidden=true;camb.textContent="📷";camb.setAttribute("aria-pressed","false")}
+function camStop(){if(cStream)cStream.getTracks().forEach(t=>t.stop());cStream=null;try{cvid.srcObject=null}catch(e){}cbox.hidden=true;camb.textContent="📷";camb.dataset.s="";camb.setAttribute("aria-pressed","false")}
 camb.onclick=()=>{if(cStream){camStop();store.set("cam",0)}else camStart()};
 // an iPhone freezes the screen if a hidden page keeps the camera: let go when hidden, pick it back up on return
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){if(cStream){camStop();cSaw=1}}else if(cSaw){cSaw=0;camStart()}});
@@ -1326,7 +1327,7 @@ function camWatch(){
  const now=performance.now();if(now<cNext)return;cNext=now+120;cLastT=cvid.currentTime;
  let p;try{const r=cLm.detectForVideo(cvid,now);p=r.landmarks&&r.landmarks[0]}catch(e){return}
  const b=B[bi],live=playing&&b&&b.k==="work"&&MV&&!MV.mfr&&!MV.floor;
- if(!live){cF=[];camMsg(playing?"Watching":"Paused");return}
+ if(!live){cF=[];camMsg("Watching","g");return}
  const v=i=>p&&(p[i].visibility??1)>.4,okv=p&&[11,12,23,24,27,28].every(v);
  if(!okv){cBad++;if(cBad>40){camMsg("Step back","w");camCue("see",40)}return}cBad=0;
  const mid=(a,c)=>({x:(a.x+c.x)/2,y:(a.y+c.y)/2}),ms=mid(p[11],p[12]),mh=mid(p[23],p[24]),T=Math.hypot(ms.x-mh.x,ms.y-mh.y)||1;
@@ -1344,5 +1345,7 @@ function camCue(k,gap){
  const now=performance.now()/1000;if(now<vBusy||now-(cCue[k]||-99)<gap)return;
  if(playLine(CAMTXT[k],null)){cCue[k]=now;cF=[]}}
 setInterval(camWatch,40);
+// if the camera was on last time, it comes back on by itself when you press play
+$("play").addEventListener("click",()=>{setTimeout(()=>{if(store.get("cam",0)&&!cStream&&playing)camStart()},300)});
 </script>
 </body></html>
