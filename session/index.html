@@ -85,6 +85,9 @@ $("start").onclick=async()=>{if(!stream&&!(await cam()))return;if(!window.MediaR
  if(SK)tracker()};
 $("stop").onclick=()=>{clearInterval(tick);if(rec){rec._cont=false;rec.stop()}$("rec").classList.remove("on");$("start").disabled=false;$("stop").disabled=true;try{wl&&wl.release()}catch(e){}
  $("st").textContent="Stopped. Tap Save on each clip below, choose Save Video, then upload them in the Claude app."};
+function camRelease(){if(rec)return;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;try{vid.srcObject=null}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")camRelease();else if(!stream&&!rec)cam().then(ok=>{if(ok&&SK)tracker()})});
+addEventListener("pagehide",camRelease);
 window.addEventListener("beforeunload",e=>{if(rec||clips.length){e.preventDefault();e.returnValue=""}});
 cam().then(ok=>{if(ok&&SK)tracker()});draw();
 }

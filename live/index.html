@@ -51,7 +51,12 @@ async function startCam(){try{if(stream)stream.getTracks().forEach(t=>t.stop());
  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:CAM,width:{ideal:720},height:{ideal:1280}},audio:false});vid.srcObject=stream;await vid.play();
  vid.style.transform=ov.style.transform=CAM==="user"?"scaleX(-1)":"none";return true}catch(e){$("st").textContent="Camera blocked: "+(e.name||e)+". Allow camera access for this page and try again.";$("start").hidden=false;return false}}
 $("go").onclick=async()=>{await audio();if(!(await startCam()))return;$("start").hidden=true;running=true;F=[];repsSeen=0;t0=performance.now();try{navigator.wakeLock&&navigator.wakeLock.request("screen")}catch(e){}requestAnimationFrame(loop)};
-$("stopb").onclick=()=>{running=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$("start").hidden=false;$("st").textContent="Stopped. Press Start camera to go again."};
+function camOff(msg){running=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;try{vid.srcObject=null}catch(e){}$("start").hidden=false;$("st").textContent=msg}
+$("stopb").onclick=()=>camOff("Stopped. Press Start camera to go again.");
+// iPhone keeps a hidden page's camera, which freezes this screen and blocks other audio: always let go of it when leaving
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&stream)camOff("Camera paused while you were away. Press Start camera to go again.")});
+addEventListener("pagehide",()=>{if(stream)camOff("")});
+$("home").addEventListener("click",()=>{if(stream)camOff("")});
 const setSeg=(id,attr,val)=>document.querySelectorAll("#"+id+" button").forEach(b=>b.setAttribute("aria-pressed",b.dataset[attr]===val));
 $("mode").onclick=e=>{const b=e.target.closest("button");if(!b)return;MODE=b.dataset.m;localStorage.setItem("fpl_mode",MODE);setSeg("mode","m",MODE);F=[];repsSeen=0;chips({})};
 $("camsel").onclick=async e=>{const b=e.target.closest("button");if(!b)return;CAM=b.dataset.c;setSeg("camsel","c",CAM);if(running)await startCam()};
