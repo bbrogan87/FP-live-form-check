@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Rowan 2.0 · The Trainer</title>
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="stylesheet" href="rowan.css?v=1">
+<style>
+#stage #cam{position:absolute;left:10px;top:10px;padding:6px 10px;border-radius:9px;background:#0a1712d9;font-size:13px;color:var(--soft)}#cam:empty{display:none}
+#film{background:#000}#tag{position:absolute;right:10px;top:10px;background:#0a1712d9;padding:6px 10px;border-radius:9px;font-size:12px;color:var(--soft)}
+.item .kind{color:var(--lime);font-size:12px;letter-spacing:.04em}
+#home header a{color:var(--soft);text-decoration:none}
+.levels{font-size:14px;color:var(--soft);margin:-8px 0 16px}
+</style></head><body>
+<main id="home">
+<header><a href="../">‹ The Trainer</a><b>ROWAN <i>2.0</i></b><button id="research">How it works</button></header>
+<div class="hero"><small>FUNCTIONAL PATTERNS · COACH ROWAN</small><h1>Today’s workout</h1><p id="why"></p><div class="startRow"><button id="begin" class="lime">Start workout</button></div></div>
+<div class="choices">
+<label>Time<select id="minutes"><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option><option value="30" selected>30 minutes</option><option value="45">45 minutes</option></select></label>
+<label>Where<select id="gear"><option value="home">Home · full kit</option><option value="gym">Gym · cable, dumbbells, roller</option><option value="travel">Travel · no equipment</option></select></label>
+<label>Focus<select id="focus"><option value="run">Running</option><option value="hip">Right hip control</option><option value="neck">Neck &amp; ribs</option></select></label>
+<label>Energy<select id="energy"><option value="regular">Regular</option><option value="easy">Easy · no load</option></select></label>
+</div>
+<div class="row"><h2 id="summary"></h2><button id="shuffle">New workout</button></div>
+<p class="levels" id="rules"></p>
+<details open><summary>Session plan</summary><div id="blocks"></div></details>
+</main>
+<main hidden id="player">
+<header><b>ROWAN <i>2.0</i></b><button id="camBtn">Camera off</button><button id="musicBtn">Music on</button><button id="plan">Plan</button><button id="exit">End</button></header>
+<div id="stage"><div id="demo"><div id="photo"></div><video id="film" muted playsinline loop preload="auto"></video><div id="prompt"><small id="kicker"></small><h1 id="title"></h1><p id="setup"></p></div><span id="tag"></span></div><span id="cam"></span><video id="feed" muted playsinline hidden></video></div>
+<div class="row"><small id="phase"></small><output id="time"></output></div>
+<h2 id="cue"></h2><progress id="progress" max="60" value="0"></progress>
+<nav><button id="prev">Back</button><button id="repeat">Repeat</button><button id="play" class="lime">Pause</button><button id="skip">Skip</button></nav>
+<footer><label for="gain">Rowan</label><input type="range" id="gain" min="0" max="100" value="90"><label for="mgain">Music</label><input type="range" id="mgain" min="0" max="100" value="35"><span id="note"></span></footer>
+</main>
+<dialog id="sheet"><header><b id="heading"></b><button id="close">Close</button></header><div id="panel"></div></dialog>
+<template id="reading">
+<h3>How a session is built</h3>
+<p>Every session opens with the right-hip catch. Longer sessions add Giovanni’s three-step knee drive straight after it. Then focus moves and strength moves alternate, and an easy walk finishes.</p>
+<p><b>Straight sets.</b> Each move is done three times in a row before the next one. A set is 40 seconds of work and 20 seconds of rest (30 and 30 on Easy). Two-sided moves do the right side first, then switch halfway through each set.</p>
+<p><b>Releases</b> are held 90 seconds per side, right side first.</p>
+<p><b>Giovanni’s timings win.</b> When Giovanni gave a duration (three-step knee drive 6 to 10 minutes, cable row and cable press 5 minutes, pendular squat 5 to 10 minutes), that move runs as one timed block at his number, and the sides swap every minute.</p>
+<h3>Demos</h3>
+<p>Moves Giovanni demonstrated play his clip. The other moves show Rowan’s photo guide. Rowan speaks every cue, so you can follow along without watching the screen.</p>
+<h3>The camera</h3>
+<p>Turn the camera on and prop your phone facing you, whole body in view. It runs hidden, nothing covers the demo, and Rowan only speaks up if your hips drift sideways or your head tilts for a few seconds. It stays quiet during moves where you travel or turn. Video never leaves your phone. It can’t measure pressure or feel, so trust your body first.</p>
+</template>
+<script src="gio.js?v=1"></script><script src="plan.js?v=1"></script><script src="app.js?v=1"></script>
+</body></html>
