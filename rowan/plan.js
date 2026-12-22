@@ -18,45 +18,45 @@ mv('glute',{name:'Glute release',kind:'hold',gear:'tool',sides:true,photo:null,s
  'Breathe out long. Keep the neck and jaw loose.']})
 
 // Right-hip block
-mv('catch',{name:'Right hip catch',photo:['stride',0],src:'Born to Walk · Hip catch',lines:[
+mv('catch',{name:'Right hip catch',photo:['stride',0,[0,1]],src:'Born to Walk · Hip catch',lines:[
  'Feet under your hips. Slowly shift onto your right foot.',
  'Catch the hip before it slides out. Left toes stay light.',
  'Stand tall over the right leg, then return to centre.']})
 mv('shift',{name:'Contralateral weight transfer',clip:116,src:'Giovanni',lines:M_lines(116)})
-mv('knee',{name:'Three-step knee drive',kind:'gio',gio:6,gioMax:10,clip:133,photo:['stride',5],src:'Giovanni',lines:[
+mv('knee',{name:'Three-step knee drive',kind:'gio',gio:6,gioMax:10,clip:133,src:'Giovanni',lines:[
  'Walk three steps. One, two, three.',
  'Hip shift back, hip hike, then drive the knee up with the opposite arm up.',
  'Head forward, tail tucked as you step forward into hip extension.',
  'Keep the rhythm going. One, two, three, shift, hike, knee.']})
 
 // Focus · running
-mv('pair',{name:'Heel touch and opposite reach',photo:['stride',3],src:'Born to Walk · Gait timing',lines:[
+mv('pair',{name:'Heel touch and opposite reach',photo:['stride',3,[3,4]],src:'Born to Walk · Gait timing',lines:[
  'Touch your right heel ahead as your left arm comes forward.',
  'Step back to centre. Left heel, right arm.',
  'Keep the step short. Let the ribs follow the arm.']})
-mv('rock',{name:'Push-off rock',sides:true,photo:['stride',4],src:'Born to Walk · Toe-off',lines:[
+mv('rock',{name:'Push-off rock',sides:true,photo:['hinge',2,[2],'L'],src:'Born to Walk · Toe-off',lines:[
  'Short split stance, {s} foot back. Rock toward the front foot.',
  'Let the back heel rise. Keep the big toe on the floor.',
  'Let the hip open without arching your back.']})
-mv('march',{name:'March and settle',photo:['stride',5],src:'Born to Walk · Single-leg stance',lines:[
+mv('march',{name:'March and settle',photo:['stride',3,[3,5]],src:'Born to Walk · Single-leg stance',lines:[
  'Lift your left knee as the right arm comes forward.',
  'Pause on the standing foot. Hip stays over the foot.',
  'Set the foot down quietly. Alternate sides.']})
-mv('tap',{name:'Toe tap and return',photo:['stride',1],src:'Born to Walk · Recoil',lines:[
+mv('tap',{name:'Toe tap and return',photo:['stride',0,[0,1,0,2]],src:'Born to Walk · Recoil',lines:[
  'Balance near support. Tap one foot a little behind you.',
  'Let the leg spring back under you. No hard push.',
  'Alternate feet. Keep the standing hip level.']})
 
 // Focus · hip
-mv('cross',{name:'Lateral crossover step',sides:true,clip:110,src:'Giovanni',lines:M_lines(110)})
-mv('bridge',{name:'Glute bridge with leg reach',sides:true,clip:120,src:'Giovanni',lines:M_lines(120)})
-mv('squat',{name:'Centred sit-back',photo:['squat',0],src:'Rowan',lines:[
+mv('cross',{name:'Lateral crossover step',sides:true,clip:110,demo:'R',src:'Giovanni',lines:M_lines(110)})
+mv('bridge',{name:'Glute bridge with leg reach',sides:true,clip:120,demo:'L',src:'Giovanni',lines:M_lines(120)})
+mv('squat',{name:'Centred sit-back',photo:['squat',0,[0,1]],src:'Rowan',lines:[
  'Sit back into an easy bodyweight squat.',
  'Both knees track over the feet. Hips stay in the middle.',
  'Stand up without sliding to one side.']})
 
 // Focus · neck and ribs
-mv('twist',{name:'Transverse twist',sides:true,gear:'cable',clip:132,src:'Giovanni',lines:M_lines(132)})
+mv('twist',{name:'Transverse twist',sides:true,gear:'cable',clip:132,demo:'R',src:'Giovanni',lines:M_lines(132)})
 mv('turn',{name:'Split stance rib turn',sides:true,src:'Rowan',lines:[
  'Step the {s} foot back. Front foot steady, back toes light.',
  'Turn the ribs a little toward the front leg. Head arrives last.',
@@ -67,28 +67,28 @@ mv('reset',{name:'Rib turn and exhale',src:'Rowan',lines:[
  'Shoulders loose. Eyes stay level.']})
 
 // Strength
-mv('row',{name:'Feet-together cable row',kind:'gio',gio:5,sides:true,gear:'cable',clip:122,src:'Giovanni',lines:M_lines(122)})
-mv('press',{name:'Split-stance cable press',kind:'gio',gio:5,sides:true,gear:'cable',clip:127,src:'Giovanni',lines:M_lines(127)})
-mv('step',{name:'Step press',sides:true,gear:'cable',clip:130,src:'Giovanni',lines:M_lines(130)})
-mv('goblet',{name:'Goblet squat',gear:'db',photo:['squat',0],src:'Rowan',lines:[
+mv('row',{name:'Feet-together cable row',kind:'gio',gio:5,sides:true,gear:'cable',clip:122,demo:'L',src:'Giovanni',lines:M_lines(122)})
+mv('press',{name:'Split-stance cable press',kind:'gio',gio:5,sides:true,gear:'cable',clip:127,demo:'L',src:'Giovanni',lines:M_lines(127)})
+mv('step',{name:'Step press',sides:true,gear:'cable',clip:130,demo:'L',src:'Giovanni',lines:M_lines(130)})
+mv('goblet',{name:'Goblet squat',gear:'db',photo:['squat',0,[0,1]],src:'Rowan',lines:[
  'Hold one dumbbell close to your chest. Sit back slowly.',
  'Feet steady. Check you are not drifting right.',
  'Press through both feet. Stand without lifting the chin.']})
-mv('hinge',{name:'Dumbbell hinge',gear:'db',photo:['hinge',0],src:'Rowan',lines:[
+mv('hinge',{name:'Dumbbell hinge',gear:'db',photo:['hinge',0,[0,1]],src:'Rowan',lines:[
  'Dumbbells by your thighs, knees soft.',
  'Send the hips straight back. Head follows the spine.',
  'Stand smoothly. No swing.']})
-mv('split',{name:'Split squat',sides:true,gear:'db',photo:['hinge',2],src:'Rowan',lines:[
+mv('split',{name:'Split squat',sides:true,gear:'db',photo:['hinge',2,[2,3],'R'],src:'Rowan',lines:[
  'Weights at your sides, {s} foot forward.',
  'Bend both knees. Front foot rooted, hip stays over it.',
  'Stand tall. Keep the front knee tracking the toes.']})
 mv('pend',{name:'Pendular squat swing',kind:'gio',gio:5,gioMax:10,clip:126,src:'Giovanni',lines:M_lines(126)})
-mv('shadow',{name:'Squat to shadow row',photo:['squat',0],src:'Rowan',lines:[
+mv('shadow',{name:'Squat to shadow row',photo:['squat',0,[0,1]],src:'Rowan',lines:[
  'Feet hip width. Reach forward and sit back a little.',
  'Stand first, then draw one elbow back to your side.',
  'Stop the elbow at the ribs. Alternate arms.']})
 
-mv('walk',{name:'Walk and compare',kind:'walk',photo:['stride',3],src:'Rowan',lines:[
+mv('walk',{name:'Walk and compare',kind:'walk',photo:['stride',3,[3,4]],src:'Rowan',lines:[
  'Walk a few easy steps. Notice your usual stride.',
  'Does one hip drift further as you land?',
  'Let the arms swing. Eyes easy as you turn.']})
