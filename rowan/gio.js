@@ -21,7 +21,7 @@ window.GIO={
  ],
  "122": [
   "Feet together, standing clear of the cable on your {s} side. Handle in your {s} hand, arm long.",
-  "Lift your {o} heel and shift your hips to the {s}. Your weight sits in the {s} heel, not the ball of the foot.",
+  "Lift your {o} hip and shift your hips toward the {o}. Your weight sits in the {s} heel, not the ball of the foot.",
   "Retract the shoulder into neutral, bend the elbow slightly, and curl the handle back toward your ribs. Shoulders elevated, neck forward.",
   "Now side-bend toward the {s} with your lat, and feel the {s} leg drive up into the hip. Hold it, and breathe into the core.",
   "Use a weight you can hold for a long time. Release the arm and reset when you've had your fill."
@@ -41,7 +41,7 @@ window.GIO={
  ],
  "130": [
   "Facing away from the cable, handle in your {s} hand. Press, then step back with your {s} leg.",
-  "Oppositional weight: your {o} leg carries you. Rotate the pelvis to the {s}, and open up.",
+  "Oppositional weight: your {o} leg carries you. Rotate the pelvis to the {o}, and open up.",
   "Bring the arm to ninety degrees, curl, then step and press, like a throw.",
   "Punch through, open back to ninety, and repeat. Smooth, not rushed."
  ],

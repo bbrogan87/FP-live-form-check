@@ -11,7 +11,7 @@ const easy=()=>$('energy').value==='easy'
 const WORK=()=>easy()?30:40
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s)%60).padStart(2,'0')
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
-const kindText=b=>b.kind==='hold'?'Release · 90 s each side':b.kind==='gio'?'Giovanni’s time · '+b.minutes+' min, sides swap each minute':b.kind==='walk'?'Easy finish':'3 straight sets'+(b.sides?' · right side first, switch halfway':'')
+const kindText=b=>b.kind==='hold'?'Release · 90 s each side':b.kind==='gio'?'Giovanni’s time · '+b.minutes+' min'+(b.sides?', '+((b.demo||'R')==='R'?'right':'left')+' side first, sides swap each minute':''):b.kind==='walk'?'Easy finish':'3 straight sets'+(b.sides?' · '+((b.demo||'R')==='R'?'right':'left')+' side first, switch halfway':'')
 const details=()=>plan.map((b,i)=>'<div class="item"><strong>'+b.minutes+' min</strong><b>'+(i+1)+' · '+esc(b.name)+'</b><div class="kind">'+kindText(b)+'</div><p>'+esc(b.lines.map(l=>sideText(l,'R')).join(' '))+'</p><small>'+(b.clip?'Demo: Giovanni’s clip':b.photo?'Demo: Rowan photo guide':'Spoken cues')+' · '+esc(b.src)+'</small></div>').join('')
 
 function build(){
@@ -30,21 +30,21 @@ $('research').onclick=()=>sheet('How Rowan 2.0 works',$('reading').innerHTML)
 $('plan').onclick=()=>sheet('Workout plan',details())
 
 // ---------- audio: Rowan's voice over a quiet beat ----------
-let ctx,vGain,mGain,mSrc,parts={},queue=Promise.resolve(),musicOn=store.get('music')!=='0',duck=1
+let duckG=1,gGain,ctx,vGain,mGain,mSrc,parts={},queue=Promise.resolve(),musicOn=store.get('music')!=='0',duck=1
 fetch('vidx.json').then(r=>r.json()).then(j=>vidx=j).catch(()=>{})
 function setGains(){
  $('note').textContent=''
  store.set('gain',gain.value);store.set('mgain',mgain.value)
  if(!ctx)return
- vGain.gain.setTargetAtTime(gain.value/100,ctx.currentTime,.02)
- mGain.gain.setTargetAtTime(musicOn?mgain.value/100*duck*.6:0,ctx.currentTime,.15)
+ vGain.gain.setTargetAtTime(gain.value/100,ctx.currentTime,.02);gGain.gain.setTargetAtTime(gain.value/100,ctx.currentTime,.02)
+ mGain.gain.setTargetAtTime(musicOn?mgain.value/100*duck*duckG*.6:0,ctx.currentTime,.15)
 }
 gain.oninput=mgain.oninput=setGains
 $('musicBtn').textContent=musicOn?'Music on':'Music off'
 $('musicBtn').onclick=()=>{musicOn=!musicOn;store.set('music',musicOn?1:0);$('musicBtn').textContent=musicOn?'Music on':'Music off';if(musicOn)music();setGains()}
 function unlock(){
  if(navigator.audioSession)try{navigator.audioSession.type='playback'}catch{}
- if(!ctx){ctx=new AudioContext();vGain=ctx.createGain();mGain=ctx.createGain();vGain.connect(ctx.destination);mGain.connect(ctx.destination);mGain.gain.value=0}
+ if(!ctx){ctx=new AudioContext();vGain=ctx.createGain();gGain=ctx.createGain();mGain=ctx.createGain();vGain.connect(ctx.destination);gGain.connect(ctx.destination);mGain.connect(ctx.destination);mGain.gain.value=0}
  ctx.resume();setGains();if(musicOn)music()
 }
 let beat=0
@@ -74,25 +74,50 @@ function chime(hz){
  o.connect(v);v.connect(vGain);o.start(t);o.stop(t+.4)
 }
 
+// ---------- Giovanni's own voice on his clips ----------
+// Audio is decoded from his clip and played in sync with the (muted) video, so it works on iPhone too.
+// It plays whenever the video shows the side he demonstrates: each set on his side, and the first minute of a timed block.
+let gSrc=null,gKey='',gBufs={}
+const gioBuf=n=>gBufs[n]||(gBufs[n]=fetch(n+'.mp4').then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).catch(()=>{delete gBufs[n]}))
+function gioStop(){try{gSrc&&gSrc.stop()}catch{}gSrc=null;duckG=1;setGains()}
+function giovanni(b,m){
+ if(!b.clip)return gioStop()
+ const mine=!b.sides||m.side===b.demo
+ film.style.transform=mine?'':'scaleX(-1)'
+ const voice=m.work&&mine&&(b.kind==='sets'||(b.kind==='gio'&&m.minute===0))
+ const key=index+'|'+m.ev.replace(/L\d+$/,'')
+ if(key===gKey)return
+ gKey=key;gioStop()
+ if(!m.work)return
+ film.currentTime=0;film.play().catch(()=>{})
+ if(!voice||!ctx)return
+ const n=b.clip
+ gioBuf(n).then(buf=>{
+  if(!buf||!playing||gKey!==key)return
+  const src=ctx.createBufferSource();gSrc=src;src.buffer=buf;src.connect(gGain);src.onended=()=>{if(gSrc===src){gSrc=null;duckG=1;setGains()}}
+  duckG=.3;setGains();src.start(0,Math.min(film.currentTime,buf.duration-.1))
+ })
+}
+
 // ---------- demo ----------
 function showMedia(){
  const b=plan[index]
  $('title').textContent=b.name;$('setup').textContent=sideText(b.lines[0],'R');$('kicker').textContent=b.src
  film.hidden=!b.clip;$('photo').hidden=!!b.clip||!b.photo;$('prompt').hidden=!!b.clip||!!b.photo
- $('tag').textContent=b.clip?'Giovanni':b.photo?'Rowan · photo guide':''
+ $('tag').textContent=b.clip?'Giovanni · his voice on his side':b.photo?'Rowan · photo guide':''
  if(b.clip){if(!film.src.endsWith(b.clip+'.mp4')){film.poster=b.clip+'.jpg';film.src=b.clip+'.mp4'}if(playing)film.play().catch(()=>{})}
  else{film.pause();if(b.photo)$('photo').style.backgroundImage='url('+b.photo[0]+'.jpg)'}
 }
 // photo sheets: squat 2x1, hinge 2x2 (hinge top, split bottom), stride 3x2 (shift top, walk/knee bottom)
 const GRID={squat:[2,1],hinge:[2,2],stride:[3,2]}
-function pose(b,t,work){
+// photo = [sheet, rest frame, work frames, side the picture shows]; the picture is mirrored for the other side
+function pose(b,t,work,side){
  if(!b.photo||$('photo').hidden)return
- const [sheetName,start]=b.photo,[cols,rows]=GRID[sheetName]
+ const [sheetName,start,frames=[start],shows]=b.photo,[cols,rows]=GRID[sheetName]
  const d=$('demo'),w=Math.min(d.clientWidth,d.clientHeight*16/9*rows/cols),h=w*cols/rows*9/16
- const row=Math.floor(start/cols),first=start%cols
- const frames=sheetName==='stride'?(row?[0,1,2,1]:[0,1,0,2]):[0,1]
- const f=work?frames[Math.floor(t/1.5)%frames.length]:first
- Object.assign($('photo').style,{width:w+'px',height:h+'px',backgroundSize:w*cols+'px '+h*rows+'px',backgroundPosition:-(f%cols)*w+'px '+(-row*h)+'px'})
+ const f=work?frames[Math.floor(t/1.5)%frames.length]:start
+ Object.assign($('photo').style,{width:w+'px',height:h+'px',backgroundSize:w*cols+'px '+h*rows+'px',backgroundPosition:-(f%cols)*w+'px '+(-Math.floor(f/cols)*h)+'px',
+  transform:'translate(-50%,-50%)'+(b.sides&&shows&&side!==shows?' scaleX(-1)':'')})
 }
 
 // ---------- timeline ----------
@@ -100,10 +125,11 @@ function pose(b,t,work){
 function moment(b,t){
  const W=WORK()
  if(b.kind==='hold'){const side=t<90?'R':'L',s=t%90;return{label:(side==='R'?'Right':'Left')+' side',side,work:true,left:90-s,max:90,line:Math.min(2,Math.floor(s/30)),ev:'h'+side}}
- if(b.kind==='gio'){const m=Math.floor(t/60),side=b.sides&&m%2?'L':'R',s=t%60;return{label:'Minute '+(m+1)+' / '+b.minutes+(b.sides?' · '+(side==='R'?'right':'left'):''),side,work:true,left:b.minutes*60-t,max:60,prog:s,line:Math.floor(t/20)%b.lines.length,ev:'g'+m}}
+ const F=b.demo||'R',O=F==='R'?'L':'R'
+ if(b.kind==='gio'){const m=Math.floor(t/60),side=b.sides&&m%2?O:F,s=t%60;return{label:'Minute '+(m+1)+' / '+b.minutes+(b.sides?' · '+(side==='R'?'right':'left'):''),side,minute:m,work:true,left:b.minutes*60-t,max:60,prog:s,line:Math.floor(t/20)%b.lines.length,ev:'g'+m}}
  if(b.kind==='walk')return{label:'Walk',side:'R',work:true,left:b.minutes*60-t,max:b.minutes*60,prog:t,line:Math.min(2,Math.floor(t/20)),ev:'w'}
  const set=Math.min(3,Math.floor(t/60)+1),s=t-(set-1)*60,rest=s>=W||set>3
- const side=b.sides&&s>=W/2&&!rest?'L':'R'
+ const side=b.sides&&s>=W/2&&!rest?O:F
  const half=b.sides?W/2:W,ls=b.sides?s%(W/2):s
  return{label:'Set '+set+' / 3'+(rest?' · rest':b.sides?' · '+(side==='R'?'right':'left'):''),set,side,work:!rest,rest,left:(rest?60:W)-s,max:rest?60-W:W,prog:rest?s-W:s,line:Math.min(b.lines.length-1,Math.floor(3*ls/half)),ev:'s'+set+(rest?'r':side)}
 }
@@ -117,30 +143,35 @@ function render(){
    const prevEv=lastEvent;lastEvent=ev
    const newBlock=!prevEv||+prevEv.match(/^\d+/)[0]!==index
    if(newBlock){
-    say(b.kind==='hold'?SAY.hold:b.kind==='gio'?SAY.gio:b.kind==='walk'?SAY.walk:SAY.set1)
-    if(b.sides&&b.kind==='sets')say(SAY.right)
-    say(line)
+    if(b.clip){if(b.kind==='sets')say(SAY.set1)}
+    else{
+     say(b.kind==='hold'?SAY.hold:b.kind==='gio'?SAY.gio:b.kind==='walk'?SAY.walk:SAY.set1)
+     if(b.sides&&b.kind==='sets')say(SAY.right)
+     say(line)
+    }
    }else if(m.rest){chime(420);say(m.set===3&&plan[index+1]?'Next. '+plan[index+1].name+'.':SAY.rest)}
    else{
     const prevStage=prevEv.replace(/L\d+$/,''),stage=ev.replace(/L\d+$/,'')
     if(prevStage!==stage){
      chime(740)
-     if(b.kind==='sets'&&m.side==='R')say(SAY['set'+m.set])
+     if(b.kind==='sets'&&m.side===(b.demo||'R'))say(SAY['set'+m.set])
+     else if(b.kind==='sets'&&b.clip&&b.sides)say(SAY.swap)
      else if(b.kind==='hold'||(b.kind==='sets'&&m.side==='L'))say(SAY.left)
      else if(b.kind==='gio'){if(m.left<=60)say(SAY.last);else if(b.sides)say(SAY.swap)}
     }
-    say(line)
+    if(!b.clip)say(line)
    }
   }
+  giovanni(b,m)
  }
  $('phase').textContent=(index+1)+' / '+plan.length+' · '+b.name+' · '+m.label
  $('time').textContent=fmt(Math.max(0,m.left))
  $('progress').max=m.max;$('progress').value=m.prog??(m.max-m.left)
  $('cue').textContent=cue
- pose(b,t,m.work)
- if(b.clip&&playing){if(m.rest)film.pause();else if(film.paused)film.play().catch(()=>{})}
+ pose(b,t,m.work,m.side)
+ if(b.clip&&playing){if(m.rest)film.pause();else if(film.paused&&!gSrc)film.play().catch(()=>{})}
 }
-function pause(){playing=false;film.pause();$('play').textContent='Resume';wake?.release().catch(()=>{});wake=null;if(ctx)mGain.gain.setTargetAtTime(0,ctx.currentTime,.2)}
+function pause(){playing=false;film.pause();gioStop();gKey='';$('play').textContent='Resume';wake?.release().catch(()=>{});wake=null;if(ctx)mGain.gain.setTargetAtTime(0,ctx.currentTime,.2)}
 function resume(){
  if(finished)return
  playing=true;prev=performance.now();$('play').textContent='Pause'
@@ -149,7 +180,7 @@ function resume(){
 }
 function jump(i){
  if(i>=plan.length)return finish()
- index=Math.max(0,i);elapsed=0;lastEvent='';prev=performance.now();showMedia();render()
+ gioStop();gKey='';film.style.transform='';index=Math.max(0,i);elapsed=0;lastEvent='';prev=performance.now();showMedia();render()
 }
 function finish(){
  say(SAY.done);pause();finished=true;camStop()
