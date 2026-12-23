@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Tanner’s plan · The Trainer</title>
+<link rel="apple-touch-icon" href="../icon-180.png"><meta name="theme-color" content="#0f141c"><link rel="stylesheet" href="tanner.css?v=2"></head><body>
+<main id="home">
+<header><a href="../">‹ The Trainer</a><button id="logBtn">Weight log</button></header>
+<h1 id="plan">Tanner’s plan</h1>
+<section class="hero"><h2 id="hTitle"></h2><p id="hSub"></p><p id="hKit"></p><button id="start" class="lime">Start workout</button> <button id="resume" hidden></button></section>
+<h2>Six weeks</h2><div id="grid"></div>
+<p class="mut" id="days">Monday, Wednesday and Friday. In between: an easy <a href="../rowan/">Rowan</a> session or the primer, plus a relaxed 30 to 45 minute walk, arms swinging, breathing through the nose.</p>
+<label class="set">Order<select id="order"><option value="tanner">Tanner’s supersets and circuits</option><option value="straight">Straight sets, one move at a time</option></select></label>
+<label class="chk"><input type="checkbox" id="hip"> Add 2 minutes of right hip catch after the primer</label>
+<p id="swapNote" class="note" hidden>Weeks 5 and 6 say “heavier, power swaps”, but the sheet doesn’t name the swaps. Ask Tanner which moves change. Until then the same moves stay, heavier.</p>
+<h2>This workout</h2><div id="moves"></div>
+<details><summary>Tanner’s rules</summary><ul>
+<li>Every single-leg rep is gait practice: stance glute on, pelvis level, knee over the second toe, ribs over pelvis.</li>
+<li>Cable work: drive from the back foot and the hip, the arm follows. If the arm leads, drop the weight.</li>
+<li>Exhale through pursed lips on the hardest part of every rep. Lower ribs draw down and in.</li>
+<li>Swings, slams and bounds: end the set when speed or landing quality drops.</li>
+<li>When the top of the rep range is clean, add load.</li>
+<li>Tempo reads lower, pause, lift, in seconds.</li></ul></details>
+</main>
+<main id="player" hidden>
+<header><b id="pTitle"></b><button id="musicBtn"></button><button id="logBtn2">Log</button><button id="exit">Close</button></header>
+<progress id="bar" aria-label="Workout progress"></progress>
+<section id="step"><small id="kick"></small><h1 id="mvName"></h1><div id="sideTag"></div><p id="dose"></p><output id="clock"></output><p id="howTxt"></p><p id="cueTxt"></p><button id="demoBtn" class="link">Watch a demo</button><div id="log1" hidden></div></section>
+<nav><button id="main" class="lime">Done</button><div><button id="back">Back</button><button id="pause">Pause</button><button id="plus" hidden>+15 s</button></div>
+<div class="vol"><label>Coach<input type="range" id="vol" min="0" max="100"></label><label>Music<input type="range" id="mvol" min="0" max="100"></label></div></nav>
+</main>
+<dialog id="sheet"><header><b id="heading"></b><button id="close">Close</button></header><div id="panel"></div></dialog>
+<script src="plan.js?v=2"></script><script src="app.js?v=2"></script></body></html>
