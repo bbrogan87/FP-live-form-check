@@ -3,10 +3,12 @@ const $=id=>document.getElementById(id)
 const store={get(k,d){try{return JSON.parse(localStorage['tanner_'+k])??d}catch{return d}},set(k,v){try{localStorage['tanner_'+k]=JSON.stringify(v)}catch{}}}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s)%60).padStart(2,'0')
-let done=store.get('done',{}),log=store.get('log',{}),opt=store.get('opt',{order:'tanner',hip:true,music:true,vol:90,mvol:35})
+// ?day=B shows one workout on its own, exactly as Tanner wrote it unless a setting is changed. The log is shared.
+const only=new URLSearchParams(location.search).get('day'),LETTERS=DAYS[only]?[only]:['A','B','C'],optKey=DAYS[only]?'opt'+only:'opt'
+let done=store.get('done',{}),log=store.get('log',{}),opt=store.get(optKey,{order:'tanner',hip:!DAYS[only],music:true,vol:90,mvol:35})
 let week,day,steps=[],i=0,left=0,phase='',playing=false,prev=0,wake=null
-const ALL=[1,2,3,4,5,6].flatMap(w=>['A','B','C'].map(d=>[w,d]))
-const nextUp=()=>ALL.find(([w,d])=>!done[w+d])||[6,'C']
+const ALL=[1,2,3,4,5,6].flatMap(w=>LETTERS.map(d=>[w,d]))
+const nextUp=()=>ALL.find(([w,d])=>!done[w+d])||[6,LETTERS.at(-1)]
 
 // ---------- home ----------
 function pick(w,d){week=w;day=d;drawHome()}
@@ -15,10 +17,11 @@ function drawHome(){
  $('hTitle').textContent='Workout '+day+' · '+D.name
  $('hSub').textContent='Week '+week+' of 6 · '+PHASE(week)+' · about '+minutes(day,week,opt.order,opt.hip)+' min with the primer'
  $('hKit').textContent='You need: '+D.kit
- $('grid').innerHTML='<span></span>'+['A','B','C'].map(d=>'<b>'+DAYS[d].day.slice(0,3)+' · '+d+'</b>').join('')+[1,2,3,4,5,6].map(w=>'<span>Week '+w+'</span>'+['A','B','C'].map(d=>
+ $('grid').innerHTML='<span></span>'+LETTERS.map(d=>'<b>'+DAYS[d].day.slice(0,3)+' · '+d+'</b>').join('')+[1,2,3,4,5,6].map(w=>'<span>Week '+w+'</span>'+LETTERS.map(d=>
   '<button data-k="'+w+d+'" class="'+(done[w+d]?'done ':'')+(w===week&&d===day?'on':'')+'" aria-label="Week '+w+', workout '+d+(done[w+d]?', done':'')+'">'+(done[w+d]?'✓':d)+'</button>').join('')).join('')
+ $('grid').style.gridTemplateColumns='auto repeat('+LETTERS.length+',1fr)'
  $('order').value=opt.order;$('hip').checked=opt.hip
- const saved=store.get('at',null)
+ let saved=store.get('at',null);if(saved&&!LETTERS.includes(saved.day))saved=null
  $('resume').hidden=!saved
  if(saved)$('resume').textContent='Resume week '+saved.week+', workout '+saved.day
  $('moves').innerHTML=[{name:'Primer',list:PRIMER.map(([id,n])=>[id,n]).concat(opt.hip?[['catch',1]]:[]),rest:''}].concat(D.blocks.map(b=>({name:b.name,rest:b.rounds(week)+' rounds · rest '+(b.rest?'90 s':RESTTXT(week)),list:b.ids(week).map(id=>[id,b.rounds(week)])}))).map(b=>
@@ -30,8 +33,8 @@ function card(id){
  return '<div class="mv"><div class="mvh"><b>'+esc(m.name)+'</b><span>'+esc(m.plan)+' · '+esc(m.tempo)+'</span></div><p>'+esc(how(m,id==='suitcase'?'L':'R',week))+(m.sides?' <i>Then swap sides.</i>':'')+'</p><p class="cue">'+esc(m.cue)+'</p>'+(m.yt?'<button class="link" data-yt="'+id+'">Watch a demo</button>':'')+'</div>'
 }
 $('grid').onclick=e=>{const k=e.target.dataset.k;if(k)pick(+k[0],k[1])}
-$('order').onchange=()=>{opt.order=$('order').value;store.set('opt',opt);drawHome()}
-$('hip').onchange=()=>{opt.hip=$('hip').checked;store.set('opt',opt);drawHome()}
+$('order').onchange=()=>{opt.order=$('order').value;store.set(optKey,opt);drawHome()}
+$('hip').onchange=()=>{opt.hip=$('hip').checked;store.set(optKey,opt);drawHome()}
 document.addEventListener('click',e=>{const id=e.target.dataset?.yt;if(id)demo(id)})
 $('close').onclick=()=>$('sheet').close()
 $('sheet').addEventListener('close',()=>{$('panel').innerHTML=''})
@@ -176,10 +179,11 @@ $('plus').onclick=()=>{left+=15;paint()}
 $('exit').onclick=leave
 $('log1').addEventListener('input',e=>{const d=e.target.dataset;if(d.log)saveLog(d.log,+d.w,e.target.value)})
 $('vol').value=opt.vol;$('mvol').value=opt.mvol
-$('vol').oninput=()=>{opt.vol=+$('vol').value;store.set('opt',opt);gains()}
-$('mvol').oninput=()=>{opt.mvol=+$('mvol').value;store.set('opt',opt);gains()}
+$('vol').oninput=()=>{opt.vol=+$('vol').value;store.set(optKey,opt);gains()}
+$('mvol').oninput=()=>{opt.mvol=+$('mvol').value;store.set(optKey,opt);gains()}
 const mb=()=>$('musicBtn').textContent=opt.music?'Music on':'Music off'
-$('musicBtn').onclick=()=>{opt.music=!opt.music;store.set('opt',opt);mb();if(!opt.music&&src?.stop){try{src.stop()}catch{}}unlock()}
+$('musicBtn').onclick=()=>{opt.music=!opt.music;store.set(optKey,opt);mb();if(!opt.music&&src?.stop){try{src.stop()}catch{}}unlock()}
 mb()
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)pause()})
-;[week,day]=nextUp();drawHome()
+if(LETTERS.length<2){$('plan').textContent='Tanner’s day '+({A:'one',B:'two',C:'three'})[only];$('days').innerHTML='<a href="./">See the full six-week plan</a>'}
+[week,day]=nextUp();drawHome()
