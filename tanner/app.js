@@ -4,7 +4,7 @@ const store={get(k,d){try{return JSON.parse(localStorage['tanner_'+k])??d}catch{
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s)%60).padStart(2,'0')
 // ?day=B shows one workout on its own, exactly as Tanner wrote it unless a setting is changed. The log is shared.
-const only=new URLSearchParams(location.search).get('day'),LETTERS=DAYS[only]?[only]:['A','B','C'],optKey=DAYS[only]?'opt'+only:'opt'
+const only=new URLSearchParams(location.search).get('day'),LETTERS=DAYS[only]?[only]:['A','B','C'],optKey=DAYS[only]?'opt'+only:'opt',fixed=!!DAYS[only]?.fixed
 let done=store.get('done',{}),log=store.get('log',{}),opt=store.get(optKey,{order:'tanner',hip:!DAYS[only],music:true,vol:90,mvol:35})
 let week,day,steps=[],i=0,left=0,phase='',playing=false,prev=0,wake=null
 const ALL=[1,2,3,4,5,6].flatMap(w=>LETTERS.map(d=>[w,d]))
@@ -14,23 +14,23 @@ const nextUp=()=>ALL.find(([w,d])=>!done[w+d])||[6,LETTERS.at(-1)]
 function pick(w,d){week=w;day=d;drawHome()}
 function drawHome(){
  const D=DAYS[day]
- $('hTitle').textContent='Workout '+day+' · '+D.name
- $('hSub').textContent='Week '+week+' of 6 · '+PHASE(week)+' · about '+minutes(day,week,opt.order,opt.hip)+' min with the primer'
+ $('hTitle').textContent=fixed?D.name:'Workout '+day+' · '+D.name
+ $('hSub').textContent=fixed?'About '+minutes(day,1,'straight',false)+' min, straight sets':'Week '+week+' of 6 · '+PHASE(week)+' · about '+minutes(day,week,opt.order,opt.hip)+' min with the primer'
  $('hKit').textContent='You need: '+D.kit
- $('grid').innerHTML='<span></span>'+LETTERS.map(d=>'<b>'+DAYS[d].day.slice(0,3)+' · '+d+'</b>').join('')+[1,2,3,4,5,6].map(w=>'<span>Week '+w+'</span>'+LETTERS.map(d=>
+ $('grid').innerHTML='<span></span>'+LETTERS.map(d=>'<b>'+(DAYS[d].day||'').slice(0,3)+' · '+d+'</b>').join('')+[1,2,3,4,5,6].map(w=>'<span>Week '+w+'</span>'+LETTERS.map(d=>
   '<button data-k="'+w+d+'" class="'+(done[w+d]?'done ':'')+(w===week&&d===day?'on':'')+'" aria-label="Week '+w+', workout '+d+(done[w+d]?', done':'')+'">'+(done[w+d]?'✓':d)+'</button>').join('')).join('')
  $('grid').style.gridTemplateColumns='auto repeat('+LETTERS.length+',1fr)'
  $('order').value=opt.order;$('hip').checked=opt.hip
  let saved=store.get('at',null);if(saved&&!LETTERS.includes(saved.day))saved=null
  $('resume').hidden=!saved
- if(saved)$('resume').textContent='Resume week '+saved.week+', workout '+saved.day
- $('moves').innerHTML=[{name:'Primer',list:PRIMER.map(([id,n])=>[id,n]).concat(opt.hip?[['catch',1]]:[]),rest:''}].concat(D.blocks.map(b=>({name:b.name,rest:b.rounds(week)+' rounds · rest '+(b.rest?'90 s':RESTTXT(week)),list:b.ids(week).map(id=>[id,b.rounds(week)])}))).map(b=>
+ if(saved)$('resume').textContent=fixed?'Resume':'Resume week '+saved.week+', workout '+saved.day
+ $('moves').innerHTML=[{name:'Primer',list:(D.primer||PRIMER).map(([id,n])=>[id,n]).concat(opt.hip?[['catch',1]]:[]),rest:''}].concat(D.blocks.map(b=>({name:b.name,rest:b.rounds(week)+(fixed?(b.rounds(week)>1?' sets · rest '+b.rest(week)+' s':' set'):' rounds · rest '+(b.rest?'90 s':RESTTXT(week))),list:b.ids(week).map(id=>[id,b.rounds(week)])}))).map(b=>
   '<h3>'+b.name+(b.rest?' <small>'+b.rest+'</small>':'')+'</h3>'+b.list.map(([id])=>card(id)).join('')).join('')
  $('swapNote').hidden=week<5
 }
 function card(id){
  const m=M[id]
- return '<div class="mv"><div class="mvh"><b>'+esc(m.name)+'</b><span>'+esc(m.plan)+' · '+esc(m.tempo)+'</span></div><p>'+esc(how(m,id==='suitcase'?'L':'R',week))+(m.sides?' <i>Then swap sides.</i>':'')+'</p><p class="cue">'+esc(m.cue)+'</p>'+(m.yt?'<button class="link" data-yt="'+id+'">Watch a demo</button>':'')+'</div>'
+ return '<div class="mv"><div class="mvh"><b>'+esc(m.name)+'</b><span>'+esc(m.plan)+' · '+esc(m.tempo)+'</span></div><p>'+esc(how(m,m.only||(id==='suitcase'?'L':'R'),week))+(m.sides?' <i>Then swap sides.</i>':'')+'</p><p class="cue">'+esc(m.cue)+'</p>'+(m.yt?'<button class="link" data-yt="'+id+'">Watch a demo</button>':'')+'</div>'
 }
 $('grid').onclick=e=>{const k=e.target.dataset.k;if(k)pick(+k[0],k[1])}
 $('order').onchange=()=>{opt.order=$('order').value;store.set(optKey,opt);drawHome()}
@@ -65,7 +65,7 @@ $('logBtn').onclick=()=>openLog(day);$('logBtn2').onclick=()=>{pause();openLog(d
 
 // ---------- sound ----------
 let ctx,vG,mG,src,talk=null,token=0,vidx={},parts={},beat=0
-const ready=fetch('vidx.json').then(r=>r.json()).then(j=>vidx=j).catch(()=>{})
+const ready=fetch('vidx.json?v=3').then(r=>r.json()).then(j=>vidx=j).catch(()=>{})
 function gains(){if(!ctx)return;vG.gain.setTargetAtTime(opt.vol/100*1.4,ctx.currentTime,.02);mG.gain.setTargetAtTime(opt.music&&playing?opt.mvol/100*(talk?.2:.6):0,ctx.currentTime,.15)}
 function unlock(){
  if(navigator.audioSession)try{navigator.audioSession.type=opt.music?'playback':'auto'}catch{}
@@ -78,7 +78,7 @@ async function music(){
  try{const b=await ctx.decodeAudioData(await(await fetch('../workout/beat'+(1+beat%4)+'.mp3')).arrayBuffer())
   src=ctx.createBufferSource();src.buffer=b;src.connect(mG);src.onended=()=>{src=null;beat++;if(playing)music()};src.start()}catch{src=null}
 }
-const part=n=>parts[n]??=fetch('voice/v'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).catch(()=>{delete parts[n]})
+const part=n=>parts[n]??=fetch('voice/v'+n+'.mp3?v=3').then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).catch(()=>{delete parts[n]})
 const hush=()=>{token++;try{talk?.stop()}catch{}talk=null}
 // Speaks the lines in order; a newer call cuts this one off so cues never lag behind the step.
 async function say(...lines){
@@ -95,7 +95,7 @@ async function say(...lines){
 function chime(f){if(!ctx||ctx.state!=='running')return;const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.15,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.4);o.connect(g);g.connect(vG);o.start(t);o.stop(t+.45)}
 
 // ---------- player ----------
-const sideName=s=>s.id==='suitcase'?(s.side==='L'?'Left hand':'Right hand'):s.side==='L'?'Left side':s.side==='R'?'Right side':''
+const sideName=s=>M[s.id].hand?(s.side==='L'?'Left hand':'Right hand'):s.side==='L'?'Left side':s.side==='R'?'Right side':''
 const nextWork=k=>steps.slice(k+1).find(s=>s.type==='work')
 function enter(k){
  i=k;const s=steps[i];if(!s)return finish()
@@ -124,11 +124,11 @@ function enter(k){
   $('dose').textContent=(s.rep?'10 seconds':m.dose(week))+' · tempo '+m.tempo.toLowerCase()
   $('howTxt').textContent=how(m,s.side||'R',week);$('cueTxt').textContent=m.cue
   $('main').textContent=m.unit==='hold'?'Skip hold':'Done';$('demoBtn').hidden=!m.yt;$('demoBtn').dataset.yt=s.id
-  const sd=s.side?[s.id==='suitcase'?SAY[s.side+'H']:SAY[s.side]]:[]
+  const sd=s.side?[M[s.id].hand?SAY[s.side+'H']:SAY[s.side]]:[]
   const p=steps[i-1],swap=p?.type==='work'&&p.id===s.id
   if(s.rep>1)phase='hold',left=m.secs(week),chime(740)
   else if(swap&&s.side)say(...sd,how(m,s.side,week))
-  else if(first)say(...(i===0?[SAY.start]:[]),m.name+'.',...sd,m.dose(week)+'.',how(m,s.side||'R',week),m.cue)
+  else if(first)say(...(i===0?[fixed?SAY.open:SAY.start]:[]),m.name+'.',...sd,m.dose(week)+'.',how(m,s.side||'R',week),m.cue)
   else say(...(s.round===s.rounds&&s.rounds>1?[SAY.last]:[]),m.name+'.',...sd,m.cue)
  }
  $('bar').max=steps.length;$('bar').value=i
@@ -161,18 +161,23 @@ function begin(at){
  if(at){week=at.week;day=at.day;opt.order=at.order;opt.hip=at.hip}
  steps=makeSteps(day,week,opt.order,opt.hip)
  $('home').hidden=true;$('player').hidden=false;scrollTo(0,0)
- $('pTitle').textContent='Week '+week+' · '+day
+ $('pTitle').textContent=fixed?'':'Week '+week+' · '+day
  play();enter(Math.min(at?at.i:0,steps.length-1))
 }
 function leave(){pause();$('player').hidden=true;$('home').hidden=false;drawHome();scrollTo(0,0)}
 function finish(){
  done[week+day]=new Date().toISOString().slice(0,10);store.set('done',done);store.set('at',null)
- const d=day;playing=true;say(SAY.done);playing=false
+ const d=day;playing=true;say(fixed?SAY.end:SAY.done);playing=false
  wake?.release().catch(()=>{});wake=null;gains()
- ;[week,day]=nextUp();$('player').hidden=true;$('home').hidden=false;drawHome();scrollTo(0,0);openLog(d)
+ ;[week,day]=nextUp();$('player').hidden=true;$('home').hidden=false;drawHome();scrollTo(0,0);if(!fixed)openLog(d)
 }
 $('start').onclick=()=>begin();$('resume').onclick=()=>begin(store.get('at',null))
 $('main').onclick=()=>{if(!playing)play();enter(i+1)}
+$('skipMove').onclick=()=>{
+ const id=(steps[i].type==='work'?steps[i]:nextWork(i))?.id;let k=i
+ while(steps[k]&&(steps[k].type==='rest'||steps[k].id===id))k++
+ if(!playing)play();enter(k)
+}
 $('back').onclick=()=>enter(Math.max(0,i-1))
 $('pause').onclick=()=>{if(playing)pause();else play()}
 $('plus').onclick=()=>{left+=15;paint()}
@@ -185,5 +190,9 @@ const mb=()=>$('musicBtn').textContent=opt.music?'Music on':'Music off'
 $('musicBtn').onclick=()=>{opt.music=!opt.music;store.set(optKey,opt);mb();if(!opt.music&&src?.stop){try{src.stop()}catch{}}unlock()}
 mb()
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)pause()})
-if(LETTERS.length<2){$('plan').textContent='Tanner’s day '+({A:'one',B:'two',C:'three'})[only];$('days').innerHTML='<a href="./">See the full six-week plan</a>'}
+if(fixed){
+ $('plan').textContent='Today’s workout'
+ for(const id of ['logBtn','logBtn2','weeks','grid','days','setOrder','setHip','rules'])$(id).hidden=true
+ $('skipMove').hidden=false
+}else if(LETTERS.length<2){$('plan').textContent='Tanner’s day '+({A:'one',B:'two',C:'three'})[only];$('days').innerHTML='<a href="./">See the full six-week plan</a>'}
 [week,day]=nextUp();drawHome()
