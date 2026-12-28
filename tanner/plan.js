@@ -66,12 +66,30 @@ mv('brow',{name:'Bent-over row on bench',plan:'8–10 / side',dose:same('8 to 10
  how:['{O} hand and {o} knee on the bench. Row with your {s} hand.'],cue:'Back flat. Row to the hip, no twisting.'})
 mv('tgu',{name:'Turkish get-up',plan:'2 / side',dose:same('2 reps'),tempo:'Slow',sides:true,log:true,yt:'0bWRPC49-KI',
  how:['Bell in your {s} hand.'],cue:'Eyes on the bell, shoulder packed. Own each position.'})
-mv('suitcase',{name:'Suitcase carry',plan:'30 m / side',dose:same('30 metres'),tempo:'Walk',unit:'dist',sides:true,log:true,yt:'y-hn_Ha1-RE',
+mv('suitcase',{hand:true,name:'Suitcase carry',plan:'30 m / side',dose:same('30 metres'),tempo:'Walk',unit:'dist',sides:true,log:true,yt:'y-hn_Ha1-RE',
  how:['Weight in your {s} hand. Your {o} hip does the holding.'],cue:'Walk tall, free arm swings, ribs and pelvis level. Nasal breathing.'})
 mv('bear',{name:'Contralateral bear crawl',plan:'20 m → 30 m',dose:byWeek('20 metres','20 metres','25 metres','25 metres','30 metres','30 metres'),tempo:'Slow',unit:'dist',log:true,yt:'U3Y58Kyw7Xw',
  how:['Knees hover. Opposite hand and foot move together.'],cue:'Back flat.'})
 mv('plank8',{name:'8-point plank',plan:'20 → 30 s',dose:byWeek('20 seconds','20 seconds','25 seconds','25 seconds','30 seconds','30 seconds'),tempo:'Hold',unit:'hold',secs:byWeek(20,20,25,25,30,30),log:true,yt:'4hQmAsF9iL4',
  how:['Fists and forearms down, quads and glutes squeezed.'],cue:'Pull the elbows toward the toes.'})
+
+// U: upper body and core, no squats (not Tanner's). only = one-sided move.
+mv('hold1',{name:'Right leg stand',plan:'30 s, right leg only',dose:same('30 seconds'),tempo:'Hold',unit:'hold',secs:same(30),only:'R',
+ how:['Fingertips on a wall. Stand on your right leg, left foot just off the floor.'],cue:'Pelvis level. Catch the hip before it slides out to the right.'})
+mv('srow',{name:'Seated cable row',plan:'8–10, light',dose:same('8 to 10 reps, light'),tempo:'2-1-1',
+ how:['Sit tall with both feet planted.'],cue:'Elbows toward your back pockets. Let the ribs carry the shoulder blades, no hard squeeze.'})
+mv('spress',{name:'Standing cable chest press',plan:'8–10 / side',dose:same('8 to 10 reps'),tempo:'2-0-1',sides:true,
+ how:['Feet hip width, knees soft. Press with your {s} hand.'],cue:'Both feet stay flat, no pivot. Ribs down, head level.'})
+mv('pallof2',{name:'Pallof press',plan:'8 / side',dose:same('8 reps'),tempo:'2 s hold',sides:true,
+ how:['Stand tall, {s} side to the cable, both hands on the handle at your chest.'],cue:'Press out, hold for two seconds, and come back slowly. Don’t let it turn you.'})
+mv('bug',{name:'Dead bug',plan:'8 / side',dose:same('8 each side, alternating'),tempo:'Slow',
+ how:['On your back, arms up, knees over hips. Lower the right arm and left leg, then the left arm and right leg.'],cue:'Low back stays heavy on the floor. Exhale as you reach.'})
+mv('carry',{name:'Suitcase carry, left hand',plan:'30 m, left hand only',dose:same('30 metres'),tempo:'Walk',unit:'dist',only:'L',hand:true,
+ how:['Weight in your left hand. Your right hip does the holding.'],cue:'Walk tall, ribs and pelvis level. Skip this one if walking isn’t fully comfortable.'})
+mv('relglute',{name:'Left glute release',plan:'90 s, left only',dose:same('90 seconds'),tempo:'Gentle',unit:'hold',secs:same(90),only:'L',
+ how:['Sit with the ball under your left glute, both knees bent.'],cue:'Stay gentle. Breathe out long and let it soften.'})
+mv('reltfl',{name:'Left front hip release',plan:'90 s, left only',dose:same('90 seconds'),tempo:'Gentle',unit:'hold',secs:same(90),only:'L',
+ how:['Lean your left side on a wall, with the ball just below and outside the front hip bone.'],cue:'Light pressure. Stay on the soft muscle by the hip, not down the side of the thigh.'})
 
 const strength=w=>w<3?3:4, core=w=>w<3?2:3
 const REST=w=>[70,90,105][ph(w)], RESTTXT=w=>['60–75 s','90 s','90–120 s'][ph(w)]
@@ -82,7 +100,10 @@ const DAYS={
  B:{name:'Push + pull + twist',day:'Wednesday',kit:'Pull-up bar, cable, slam ball, mat',blocks:[
   {name:'Superset 1',ids:()=>['pullup','tpush'],rounds:strength},{name:'Superset 2',ids:()=>['crow','cpress'],rounds:strength},{name:'Twist',ids:()=>['pallof','rotslam','situp'],rounds:core}]},
  C:{name:'Gait + power',day:'Friday',kit:'Slam ball, dumbbell, bench, kettlebell, 20–30 m of floor',blocks:[
-  {name:'Circuit 1 · power',ids:w=>['pend','slam',w<4?'bound':'skater'],rounds:()=>3,rest:()=>90},{name:'Circuit 2 · gait strength',ids:()=>['lunge','brow','tgu'],rounds:strength},{name:'Circuit 3 · carry + crawl',ids:()=>['suitcase','bear','plank8'],rounds:core}]}
+  {name:'Circuit 1 · power',ids:w=>['pend','slam',w<4?'bound':'skater'],rounds:()=>3,rest:()=>90},{name:'Circuit 2 · gait strength',ids:()=>['lunge','brow','tgu'],rounds:strength},{name:'Circuit 3 · carry + crawl',ids:()=>['suitcase','bear','plank8'],rounds:core}]},
+ // fixed = one-off session: straight sets, no weeks, no log, own primer
+ U:{name:'Upper body and core, no squats',fixed:true,kit:'Cable with a seat, one weight, a release ball, mat',primer:[['croc',1],['vacuum',1]],blocks:[
+  {name:'Right hip',ids:()=>['hold1'],rounds:()=>3,rest:()=>30},{name:'Upper body',ids:()=>['srow','spress'],rounds:()=>3,rest:()=>60},{name:'Core',ids:()=>['pallof2','bug'],rounds:()=>3,rest:()=>45},{name:'Carry',ids:()=>['carry'],rounds:()=>3,rest:()=>45},{name:'Release',ids:()=>['relglute','reltfl'],rounds:()=>1,rest:()=>0}]}
 }
 const PRIMER=[['croc',1],['vacuum',1],['airplane',1],['wallpress',3],['wallmarch',1]]
 
@@ -91,18 +112,19 @@ function makeSteps(day,week,order,withCatch){
  const out=[]
  const work=(block,id,round,rounds,last)=>{
   const m=M[id]
-  const sides=m.sides?(id==='suitcase'?['L','R']:['R','L']):[null]   // suitcase: left hand first loads the right hip first
+  const sides=m.only?[m.only]:m.sides?(id==='suitcase'?['L','R']:['R','L']):[null]   // suitcase: left hand first loads the right hip first
   sides.forEach(side=>{for(let r=0;r<(m.reps||1);r++)out.push({type:'work',block,id,round,rounds,side,rep:m.reps?r+1:0,gap:m.reps&&r<m.reps-1?m.gap:0})})
  }
- for(const [id,n] of PRIMER)for(let r=1;r<=n;r++)work('Primer',id,r,n)
+ if(DAYS[day].fixed)order='straight'
+ for(const [id,n] of DAYS[day].primer||PRIMER)for(let r=1;r<=n;r++)work('Primer',id,r,n)
  if(withCatch)work('Primer','catch',1,1)
  for(const b of DAYS[day].blocks){
   const ids=b.ids(week),n=b.rounds(week),rest=(b.rest||REST)(week)
-  const pause=()=>out.push({type:'rest',block:b.name,secs:rest})
+  const pause=()=>rest&&out.push({type:'rest',block:b.name,secs:rest})
   if(order==='straight')for(const id of ids)for(let r=1;r<=n;r++){work(b.name,id,r,n);pause()}
   else for(let r=1;r<=n;r++){for(const id of ids)work(b.name,id,r,n);pause()}
  }
- out.pop()   // no rest after the last set
+ if(out.at(-1).type==='rest')out.pop()   // no rest after the last set
  return out
 }
 // Rough length: reps x tempo, holds, rests and 12 s to change over.
@@ -123,12 +145,12 @@ function minutes(day,week,order,withCatch){
 const side=(t,s)=>{const [a,b]=s==='L'?['left','right']:['right','left'],C=x=>x[0].toUpperCase()+x.slice(1)
  return t.replace(/\{S\}/g,C(a)).replace(/\{s\}/g,a).replace(/\{O\}/g,C(b)).replace(/\{o\}/g,b)}
 const how=(m,s,w)=>m.how.map(t=>side(t,s)).join(' ')+(m.vary?' '+m.vary(w):'')
-const SAY={start:'Tanner’s workout. Primer first.',rest:'Rest.',ten:'Ten seconds.',go:'Go.',R:'Right side.',L:'Left side.',RH:'Right hand.',LH:'Left hand.',again:'Again.',last:'Last round.',done:'Workout done. Nice work. Log your best set for each move.'}
+const SAY={start:'Tanner’s workout. Primer first.',open:'Upper body and core. Easy start.',end:'Workout done. Nice work.',rest:'Rest.',ten:'Ten seconds.',go:'Go.',R:'Right side.',L:'Left side.',RH:'Right hand.',LH:'Left hand.',again:'Again.',last:'Last round.',done:'Workout done. Nice work. Log your best set for each move.'}
 function allTexts(){
  const t=new Set(Object.values(SAY))
  for(const m of Object.values(M)){
   t.add(m.name+'.');t.add(m.cue)
-  for(let w=1;w<=6;w++){t.add(m.dose(w)+'.');for(const s of m.sides?['R','L']:['R'])t.add(how(m,s,w))}
+  for(let w=1;w<=6;w++){t.add(m.dose(w)+'.');for(const s of m.sides?['R','L']:[m.only||'R'])t.add(how(m,s,w))}
  }
  return [...t]
 }
