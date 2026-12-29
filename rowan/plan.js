@@ -93,6 +93,51 @@ mv('walk',{name:'Walk and compare',kind:'walk',photo:['stride',3,[3,4]],src:'Row
  'Does one hip drift further as you land?',
  'Let the arms swing. Eyes easy as you turn.']})
 
+// Timed blocks (one continuous timer, cues spread through it) used by fixed day sessions
+mv('relGlute',{name:'Left glute release',kind:'timed',secs:90,gear:'tool',src:'FP release',lines:[
+ 'Sit on the ball or roller and lean into the left glute.',
+ 'Gentle pressure. Slow, small movements, then pause and breathe.',
+ 'Let it soften. Keep your breathing slow and the jaw loose.']})
+mv('relHip',{name:'Left front-outside hip release',kind:'timed',secs:90,gear:'tool',src:'FP release',lines:[
+ 'Lie on your left side, ball just in front of the hip bone.',
+ 'Stay gentle. Keep it on the front of the hip, not down the outside of the thigh.',
+ 'Small angle changes, then rest on it and breathe out long.']})
+mv('breath',{name:'Breathing reset',kind:'timed',secs:90,src:'Rowan',lines:[
+ 'Eight slow breaths. In through the nose, let the ribs rise.',
+ 'Breathe out slowly. Shoulders stay down and easy.',
+ 'Keep going. Slow and quiet.']})
+mv('catchR',{name:'Right hip catch',work:30,photo:['stride',0,[0,1]],src:'Born to Walk · Hip catch',lines:[
+ 'Right leg only. Slowly shift onto your right foot.',
+ 'Catch the hip before it slides out. Left toes stay light.',
+ 'Stand tall over the right leg. Hold it there.']})
+mv('crunch',{name:'Rotational core crunch',kind:'gio',gio:3,clip:134,src:'Giovanni',lines:[
+ 'On your back, arms and legs long. Tuck the hips, tilt the head back, then raise it.',
+ 'Crunch and rotate to the left. Hips stay off the ground, tail tucked.',
+ 'Counter-rotate with the hips to open back to centre, then crunch and rotate to the right.',
+ 'Extend the whole body, tuck the hips, depress the shoulder blades, and repeat.']})
+mv('brisk',{name:'Brisk walk',kind:'timed',secs:60,photo:['stride',3,[3,4]],src:'Rowan',lines:[
+ 'Brisk walk to warm up. Let the arms swing.',
+ 'Right heel lands as the left arm comes forward.',
+ 'Get ready to ease into a run.']})
+mv('run',{name:'Easy run',kind:'timed',secs:600,photo:['stride',3,[3,4]],src:'Born to Walk · Gait timing',lines:[
+ 'Easy run on the flat. Slow enough to talk.',
+ 'Quiet landings, feet under your hips.',
+ 'Left arm comes forward as the right heel lands.',
+ 'Head stays quiet. Let it ride on top.',
+ 'Short, light steps. Catch the right hip on every landing.',
+ 'If anything feels off, walk instead. The timer keeps going.']})
+
+// Fixed sessions opened by link: ?s=<key>
+const SESSIONS={
+ '1230':{title:'Wednesday 30 December',why:'Gentle releases, the right hip catch, Giovanni\u2019s core and cable work, then a 10 minute easy run.',
+  ids:['relGlute','relHip','breath','catchR','crunch','row','press','knee','brisk','run'],
+  notes:{row:'Go light today.',knee:'This is your check before the run. Smooth and easy.',run:'Walking the 10 minutes is fine too.'}}
+}
+function sessionPlan(key){
+ const S=SESSIONS[key];if(!S)return null
+ return S.ids.map(id=>{const m=M[id];return {...m,minutes:m.kind==='timed'?m.secs/60:m.kind==='gio'?m.gio:3,note:(S.notes||{})[id]||''}})
+}
+
 function M_lines(n){return (window.GIO||{})[n]||[]}
 
 const POOLS={
@@ -128,7 +173,7 @@ function makePlan(minutes,gear,focus,easy,n){
 const SAY={ready:'Here we go.',set1:'Set one.',set2:'Set two.',set3:'Set three.',rest:'Rest.',
  left:'Switch to the left side.',right:'Right side first.',swap:'Switch sides.',
  hold:'Release. Ninety seconds each side. Right side first.',gio:'Giovanni\u2019s block. Keep it going, sides swap every minute.',
- last:'Last minute.',done:'Great work. That\u2019s the workout. Notice how both sides feel.',walk:'Finish with an easy walk.',
+ last:'Last minute.',timed:'Here we go.',done:'Great work. That\u2019s the workout. Notice how both sides feel.',walk:'Finish with an easy walk.',
  camR:'Hips drifting right. Catch it.',camL:'Hips drifting left. Catch it.',camHead:'Level your head.',camView:'Step back so I can see all of you.',camOn:'Camera on. Stand still facing it for a moment.',camReady:'Got you. I\u2019ll only speak up if something drifts.'}
 const sideText=(t,side)=>side==='L'?t.replace(/\{S\}/g,'Left').replace(/\{s\}/g,'left').replace(/\{o\}/g,'right'):t.replace(/\{S\}/g,'Right').replace(/\{s\}/g,'right').replace(/\{o\}/g,'left')
 function allTexts(){
@@ -139,4 +184,4 @@ function allTexts(){
  }
  return [...t]
 }
-if(typeof module!=='undefined')module.exports={M,SAY,allTexts,makePlan,sideText}
+if(typeof module!=='undefined')module.exports={M,SAY,allTexts,makePlan,sideText,sessionPlan}

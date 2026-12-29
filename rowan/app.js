@@ -8,13 +8,22 @@ for(const k of prefs){const v=store.get(k);if(v&&[...$(k).options].some(o=>o.val
 variation=(+store.get('next')||0)
 gain.value=store.get('gain')??90;mgain.value=store.get('mgain')??35
 const easy=()=>$('energy').value==='easy'
-const WORK=()=>easy()?30:40
+const WORK=b=>b&&b.work||(fixed?40:easy()?30:40)
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s)%60).padStart(2,'0')
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
-const kindText=b=>b.kind==='hold'?'Release · 90 s each side':b.kind==='gio'?'Giovanni’s time · '+b.minutes+' min'+(b.sides?', '+((b.demo||'R')==='R'?'right':'left')+' side first, sides swap each minute':''):b.kind==='walk'?'Easy finish':'3 straight sets'+(b.sides?' · '+((b.demo||'R')==='R'?'right':'left')+' side first, switch halfway':'')
-const details=()=>plan.map((b,i)=>'<div class="item"><strong>'+b.minutes+' min</strong><b>'+(i+1)+' · '+esc(b.name)+'</b><div class="kind">'+kindText(b)+'</div><p>'+esc(b.lines.map(l=>sideText(l,'R')).join(' '))+'</p><small>'+(b.clip?'Demo: Giovanni’s clip':b.photo?'Demo: Rowan photo guide':'Spoken cues')+' · '+esc(b.src)+'</small></div>').join('')
+const kindText=b=>b.kind==='timed'?(b.secs>=120?b.secs/60+' min':b.secs+' s')+' · one timer':b.work?'3 straight sets · '+b.work+' s on, '+(60-b.work)+' s rest':b.kind==='hold'?'Release · 90 s each side':b.kind==='gio'?'Giovanni’s time · '+b.minutes+' min'+(b.sides?', '+((b.demo||'R')==='R'?'right':'left')+' side first, sides swap each minute':''):b.kind==='walk'?'Easy finish':'3 straight sets'+(b.sides?' · '+((b.demo||'R')==='R'?'right':'left')+' side first, switch halfway':'')
+const details=()=>plan.map((b,i)=>'<div class="item"><strong>'+b.minutes+' min</strong><b>'+(i+1)+' · '+esc(b.name)+'</b><div class="kind">'+kindText(b)+(b.note?' · '+esc(b.note):'')+'</div><p>'+esc(b.lines.map(l=>sideText(l,b.demo||'R')).join(' '))+'</p><small>'+(b.clip?'Demo: Giovanni’s clip':b.photo?'Demo: Rowan photo guide':'Spoken cues')+' · '+esc(b.src)+'</small></div>').join('')
 
+const sessionKey=new URLSearchParams(location.search).get('s'),fixed=sessionKey&&sessionPlan(sessionKey)
 function build(){
+ if(fixed){
+  plan=fixed;const S=SESSIONS[sessionKey],total=Math.round(plan.reduce((a,b)=>a+b.minutes,0))
+  document.querySelector('.choices').hidden=true;$('shuffle').textContent='Build my own instead';$('shuffle').onclick=()=>location.assign('./')
+  document.querySelector('.hero h1').textContent=S.title;$('why').textContent=S.why
+  $('summary').textContent=plan.length+' moves · about '+total+' min'
+  $('rules').textContent='Straight sets · releases one timer each · Giovanni\u2019s times kept'
+  $('blocks').innerHTML=details();$('begin').textContent='Start this workout';return
+ }
  plan=makePlan(+$('minutes').value,$('gear').value,$('focus').value,easy(),variation)
  $('summary').textContent=plan.length+' moves · '+$('minutes').value+' min'
  $('why').textContent={run:'Right hip catch first, then link your arms to your stride without the head pulling along.',hip:'Find the right hip catch, then carry it into every step and squat.',neck:'Right hip catch first, then let the ribs turn while the head stays quiet.'}[$('focus').value]
@@ -102,7 +111,7 @@ function giovanni(b,m){
 // ---------- demo ----------
 function showMedia(){
  const b=plan[index]
- $('title').textContent=b.name;$('setup').textContent=sideText(b.lines[0],'R');$('kicker').textContent=b.src
+ $('title').textContent=b.name;$('setup').textContent=sideText(b.lines[0],b.demo||'R');$('kicker').textContent=b.src
  film.hidden=!b.clip;$('photo').hidden=!!b.clip||!b.photo;$('prompt').hidden=!!b.clip||!!b.photo
  $('tag').textContent=b.clip?'Giovanni · his voice on his side':b.photo?'Rowan · photo guide':''
  if(b.clip){if(!film.src.endsWith(b.clip+'.mp4')){film.poster=b.clip+'.jpg';film.src=b.clip+'.mp4'}if(playing)film.play().catch(()=>{})}
@@ -123,10 +132,11 @@ function pose(b,t,work,side){
 // ---------- timeline ----------
 // returns what is happening at second t of block b
 function moment(b,t){
- const W=WORK()
+ const W=WORK(b)
  if(b.kind==='hold'){const side=t<90?'R':'L',s=t%90;return{label:(side==='R'?'Right':'Left')+' side',side,work:true,left:90-s,max:90,line:Math.min(2,Math.floor(s/30)),ev:'h'+side}}
  const F=b.demo||'R',O=F==='R'?'L':'R'
  if(b.kind==='gio'){const m=Math.floor(t/60),side=b.sides&&m%2?O:F,s=t%60;return{label:'Minute '+(m+1)+' / '+b.minutes+(b.sides?' · '+(side==='R'?'right':'left'):''),side,minute:m,work:true,left:b.minutes*60-t,max:60,prog:s,line:Math.floor(t/20)%b.lines.length,ev:'g'+m}}
+ if(b.kind==='timed'){const step=Math.max(20,b.secs/b.lines.length);return{label:b.secs>=120?'Minute '+Math.min(Math.floor(t/60)+1,b.secs/60)+' / '+b.secs/60:'Timer',side:'R',work:true,left:b.secs-t,max:b.secs,prog:t,line:Math.floor(t/step)%b.lines.length,minute:Math.floor(t/60),ev:'t'+(b.secs>=300&&b.secs-t<=60?'z':'')}}
  if(b.kind==='walk')return{label:'Walk',side:'R',work:true,left:b.minutes*60-t,max:b.minutes*60,prog:t,line:Math.min(2,Math.floor(t/20)),ev:'w'}
  const set=Math.min(3,Math.floor(t/60)+1),s=t-(set-1)*60,rest=s>=W||set>3
  const side=b.sides&&s>=W/2&&!rest?O:F
@@ -144,6 +154,7 @@ function render(){
    const newBlock=!prevEv||+prevEv.match(/^\d+/)[0]!==index
    if(newBlock){
     if(b.clip){if(b.kind==='sets')say(SAY.set1)}
+    else if(b.kind==='timed')say(line)
     else{
      say(b.kind==='hold'?SAY.hold:b.kind==='gio'?SAY.gio:b.kind==='walk'?SAY.walk:SAY.set1)
      if(b.sides&&b.kind==='sets')say(SAY.right)
@@ -158,12 +169,14 @@ function render(){
      else if(b.kind==='sets'&&b.clip&&b.sides)say(SAY.swap)
      else if(b.kind==='hold'||(b.kind==='sets'&&m.side==='L'))say(SAY.left)
      else if(b.kind==='gio'){if(m.left<=60)say(SAY.last);else if(b.sides)say(SAY.swap)}
+     else if(b.kind==='timed')say(SAY.last)
     }
     if(!b.clip)say(line)
    }
   }
   giovanni(b,m)
  }
+ if(b.note&&t<8)cue=b.note
  $('phase').textContent=(index+1)+' / '+plan.length+' · '+b.name+' · '+m.label
  $('time').textContent=fmt(Math.max(0,m.left))
  $('progress').max=m.max;$('progress').value=m.prog??(m.max-m.left)
@@ -187,8 +200,8 @@ function finish(){
  setTimeout(stopMusic,4000)
  $('player').hidden=true;$('home').hidden=false
  store.set('done',(+store.get('done')||0)+1)
- variation++;store.set('next',variation);build()
- sheet('Workout done','<p>Nice work. Your next workout is ready and will rotate in new moves.</p><p>Anything not feel right? Tell Claude in the project, and it goes in your log.</p>')
+ if(!fixed){variation++;store.set('next',variation)}build()
+ sheet('Workout done','<p>Nice work.'+(fixed?'':' Your next workout is ready and will rotate in new moves.')+'</p><p>Anything not feel right? Tell Claude in the project, and it goes in your log.</p>')
 }
 $('begin').onclick=()=>{
  for(const k of prefs)store.set(k,$(k).value)
@@ -209,7 +222,7 @@ build()
 
 // ---------- hidden form camera ----------
 // No picture on screen. Rowan speaks only when the hips drift sideways or the head tilts for a few seconds.
-const STILL=new Set(['catch','squat','goblet','hinge','reset','press','row','split','bridge'])
+const STILL=new Set(['catch','catchR','squat','goblet','hinge','reset','press','row','split','bridge'])
 let stream,lm,base=null,baseN=[],streak={},lastSaid=0,camKey=0,lastT=-1
 const feed=$('feed'),camTag=$('cam')
 async function model(){
